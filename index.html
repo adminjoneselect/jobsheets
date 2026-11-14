@@ -142,7 +142,7 @@ const money = n => "$" + (Number(n)||0).toLocaleString("en-AU",{minimumFractionD
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2400); }
-const APP_VERSION = "2026.11.15.2";   // must match APP_VERSION in Code.gs
+const APP_VERSION = "2026.11.15.5";   // must match APP_VERSION in Code.gs
 const verNum = v => String(v||"0").split(".").map(n=>parseInt(n,10)||0);
 const verCmp = (a,b) => { const x=verNum(a), y=verNum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 /* compare this page with the Google script after each load */
@@ -1277,7 +1277,9 @@ function viewWeek(){
   document.querySelectorAll("td[data-d]").forEach(td => td.onclick = () => { S.ts.mode="day"; S.ts.date=td.dataset.d; S.ts.worker=td.dataset.n; render(true); });
   if($("#wkEmail")){
     const meta = {weekLabel:`${fmtDAU(start)} – ${fmtDAU(days[6])}`, total:hrs(tot)};
-    $("#wkEmail").onclick = e => emailPDF(e.currentTarget, "week", weekPDF(start), meta);
+    $("#wkEmail").onclick = async e => { const btn = e.currentTarget;
+      if(!(await confirmSend("Send the weekly hours?", `<p>Week ${esc(meta.weekLabel)} · <b>${esc(meta.total)} hours</b> in total.</p><p class="mute">It goes to <b>${esc(S.settings.adminEmail||"the office")}</b>.</p>`))) return;
+      emailPDF(btn, "week", weekPDF(start), meta); };
     $("#wkDl").onclick = () => downloadPDF(weekPDF(start));
     $("#wkDrive").onclick = e => drivePDF(e.currentTarget, weekPDF(start), "Weekly hours");
   }
@@ -1572,19 +1574,36 @@ function tsRows(worker, date){
 }
 function tsLines(worker, date){
   const rows = tsRows(worker, date);
-  const lines = rows.map(({j,e}) => e.leave
-    ? {jobNo:"", cust:"", desc:descFull(e, LEAVE[e.leave]), start:"", finish:"", rego:"", wip:"", hours:hrs(netHrs(e)), bold:true}
-    : {jobNo:j.jobNo, cust:j.customer, desc:descFull(e, e.desc||j.desc||""), start:e.start, finish:e.finish, rego:e.rego||"", wip:e.wip?"WIP":"", hours:hrs(grossMin(e)/60)});
+  const LB = lunchFor(worker, date);
+  const LS = LB && !LB.none && LB.start && LB.finish ? mins(LB.start) : null, LF = LS == null ? null : mins(LB.finish);
+  const hhmm = n => String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+  const lines = [];
+  let splitDone = false;
+  rows.forEach(({j,e}) => {
+    if(e.leave){ lines.push({jobNo:"", cust:"", desc:descFull(e, LEAVE[e.leave]), start:"", finish:"", rego:"", wip:"", hours:hrs(netHrs(e)), bold:true, at:-1}); return; }
+    const base = {jobNo:j.jobNo, cust:j.customer, desc:descFull(e, e.desc||j.desc||""), rego:e.rego||"", wip:e.wip?"WIP":""};
+    const a = mins(e.start), b = mins(e.finish);
+    // a job that runs through lunch is shown as the part before lunch and the part after (billable hours each)
+    if(LS != null && LF > LS && a != null && b != null && b > a && Math.min(b, LF) > Math.max(a, LS)){
+      const parts = [];
+      if(LS > a) parts.push([a, Math.min(b, LS)]);
+      if(b > LF) parts.push([Math.max(a, LF), b]);
+      if(parts.length){ parts.forEach(([x,y]) => lines.push(Object.assign({}, base, {start:hhmm(x), finish:hhmm(y), hours:hrs((y-x)/60), at:x}))); splitDone = true; return; }
+    }
+    lines.push(Object.assign({}, base, {start:e.start, finish:e.finish, hours:hrs(netHrs(e)), at:a == null ? 9999 : a}));   // billable: lunch already taken off
+  });
   const worked = rows.some(r=>!r.e.leave);
   const lunch = rows.reduce((s,r)=>s+lunchMinFor(r.e),0);
   const total = rows.reduce((s,r)=>s+netHrs(r.e),0);
-  const LB = lunchFor(worker, date);
+  // the lunch break sits in time order between the jobs
+  if(worked && LS != null) lines.push({jobNo:"", cust:"", desc:"LUNCH BREAK", start:LB.start, finish:LB.finish, rego:"", wip:"", hours:"", at:LS + 0.5});
+  lines.sort((x,y) => x.at - y.at);
+  lines.forEach(l => delete l.at);
   if(isOnCall(worker, date)) lines.push({jobNo:"", cust:"", desc:"ON CALL", start:"", finish:"", rego:"", wip:"", hours:"", bold:true});
   if(!worked){} else if(LB && LB.none) lines.push({jobNo:"", cust:"", desc:"NO LUNCH TAKEN", start:"", finish:"", rego:"", wip:"", hours:"", bold:true});
-  else if(LB && LB.start) lines.push({jobNo:"", cust:"", desc:"LUNCH BREAK", start:LB.start, finish:LB.finish, rego:"", wip:"", hours: lunch ? "-"+hrs(lunch/60) : ""});
-  else if(lunch) lines.push({jobNo:"", cust:"", desc:`LUNCH BREAK (${lunch} min)`, start:"", finish:"", rego:"", wip:"", hours:"-"+hrs(lunch/60)});
+  else if(LS == null && lunch) lines.push({jobNo:"", cust:"", desc:`LUNCH BREAK (${lunch} min)`, start:"", finish:"", rego:"", wip:"", hours:""});
   if(rows.length) lines.push({jobNo:"", cust:"", desc:"TOTAL HOURS", start:"", finish:"", rego:"", wip:"", hours:hrs(total), bold:true});
-  return {rows, lines, total, lunch};
+  return {rows, lines, total, lunch, split:splitDone};
 }
 const TS_COLS = [["JOB<br>NUMBER",190,"jobNo"],["CUSTOMER NAME",320,"cust"],["JOB DESCRIPTION",590,"desc"],["START",160,"start"],["FINISH",160,"finish"],["REGO",125,"rego"],["WIP",135,"wip"],["HOURS",250,"hours"]];
 const TS_ROWS = 12;
@@ -1632,7 +1651,9 @@ function viewTimesheet(){
   if($("#tsOC")) $("#tsOC").onchange = async e => { const on = e.target.checked; e.target.disabled = true; try{ await setOnCall(S.ts.worker, S.ts.date, on); toast(on?"Marked on call":"On call removed"); }catch(err){ e.target.checked=!on; e.target.disabled=false; writeErr(err); } };
   if(canSend){
     const meta = {worker:S.ts.worker, date:S.ts.date, dayLabel:dayName(S.ts.date)+" "+fmtDAU(S.ts.date), total:hrs(total), onCall:oc, lunchNote: LB ? (LB.none ? "No lunch taken." : `Lunch break ${LB.start}–${LB.finish}.`) : ""};
-    $("#tsEmail").onclick = e => emailPDF(e.currentTarget, "timesheet", timesheetPDF(S.ts.worker, S.ts.date), meta);
+    $("#tsEmail").onclick = async e => { const btn = e.currentTarget;
+      if(!(await confirmSend("Is your timesheet correct?", timesheetCheckHTML(S.ts.worker, S.ts.date)))) return;
+      emailPDF(btn, "timesheet", timesheetPDF(S.ts.worker, S.ts.date), meta); };
     $("#tsDl").onclick = () => downloadPDF(timesheetPDF(S.ts.worker, S.ts.date));
     $("#tsDrive").onclick = e => drivePDF(e.currentTarget, timesheetPDF(S.ts.worker, S.ts.date), S.ts.worker);
   }
@@ -1652,6 +1673,25 @@ function downloadPDF(r){
 async function busy(btn, label, fn){
   const old = btn.textContent; btn.disabled = true; btn.textContent = label;
   try { return await fn(); } finally { btn.disabled = false; btn.textContent = old; }
+}
+/* "Is this right?" check before anything is emailed – resolves true only on "Yes, send it" */
+function confirmSend(title, body){
+  return new Promise(res => {
+    openModal(`<h3>${title}</h3>${body}<div class="actions"><button id="cfBack">Go back</button><button class="pri" id="cfYes">Yes, send it</button></div>`);
+    $("#cfBack").onclick = () => { closeModal(); res(false); };
+    $("#cfYes").onclick = () => { closeModal(); res(true); };
+  });
+}
+function timesheetCheckHTML(worker, date){
+  const {lines, total} = tsLines(worker, date);
+  const rows = lines.filter(l => l.desc !== "TOTAL HOURS").map(l => `<tr><td>${l.jobNo?`<b>${esc(l.jobNo)}</b> `:""}${esc(l.cust||"")}${l.cust||l.jobNo?"<br>":""}<span${l.bold?' style="font-weight:700"':""}>${esc(l.desc||"")}</span></td>
+      <td class="num" style="white-space:nowrap">${l.start?esc(l.start)+"–"+esc(l.finish||""):""}</td><td class="num" style="text-align:right;white-space:nowrap">${esc(l.hours||"")}</td></tr>`).join("");
+  return `<p style="margin:4px 0 8px"><b>${esc(worker)}</b> · ${esc(dayName(date))} ${esc(fmtDAU(date))}</p>
+    <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)">
+    <table style="width:100%;border-collapse:collapse;font-size:14px">${rows}
+    <tr style="border-top:2px solid var(--line)"><td colspan="2"><b>Total hours</b></td><td class="num" style="text-align:right"><b>${hrs(total)}</b></td></tr></table></div>
+    <p class="mute" style="margin:8px 0 0">Check the jobs, times, lunch and hours. It goes to <b>${esc(S.settings.adminEmail||"the office")}</b>.</p>
+    <style>#modal td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}</style>`;
 }
 async function emailPDF(btn, kind, r, meta){
   if(!r) return;
