@@ -142,7 +142,7 @@ const money = n => "$" + (Number(n)||0).toLocaleString("en-AU",{minimumFractionD
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2400); }
-const APP_VERSION = "2026.11.15.5";   // must match APP_VERSION in Code.gs
+const APP_VERSION = "2026.11.15.6";   // must match APP_VERSION in Code.gs
 const verNum = v => String(v||"0").split(".").map(n=>parseInt(n,10)||0);
 const verCmp = (a,b) => { const x=verNum(a), y=verNum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 /* compare this page with the Google script after each load */
@@ -2227,14 +2227,31 @@ if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("messa
 });
 
 /* ---------- SETTINGS ---------- */
-function viewSettings(){
+function viewSettings(keepBase){
   $("#title").textContent = "Settings";
   const s = S.settings;
   const me = `<div class="card"><div class="row"><div class="grow">Signed in as <b>${esc(S.me && S.me.name)}</b>${S.isAdmin?` <span class="pill">Admin</span>`:""}</div><button id="sPin" class="ghost">Change PIN</button><button id="sOut">Sign out</button></div></div>`;
   if(!S.isAdmin){
-    $("#main").innerHTML = me + `<div class="card"><div class="mute">Timesheets are emailed to</div><div><b>${esc(s.adminEmail||"(not set)")}</b></div><p class="mute">Only an admin can change settings, workers and PINs.</p></div>` + verLine() + phoneCardHTML();
-    $("#sOut").onclick = signOut; $("#sPin").onclick = () => choosePin(false); bindPhoneCard(); return;
+    const mine = (s.workers||[]).find(w => w.name === (S.me && S.me.name)) || {};
+    $("#main").innerHTML = me + `<h2><span>My details</span></h2><div class="card">
+      <label style="margin-top:0">My work email</label><input id="myEmail" type="email" inputmode="email" autocapitalize="off" autocomplete="email" value="${esc(mine.email||"")}" placeholder="e.g. name@joneselect.com.au">
+      <div class="mute" style="font-size:12px;margin-top:4px">You get a copy of each timesheet you email, and the office’s replies come here.</div>
+      <label>My van rego</label><input id="myRego" value="${esc(mine.rego||"")}" style="text-transform:uppercase" autocapitalize="characters" placeholder="e.g. 2DB9KV">
+      <div class="mute" style="font-size:12px;margin-top:4px">Filled in for you each time you add hours.</div>
+      <div class="actions"><button class="pri" id="mySave">Save my details</button></div></div>
+      <div class="card"><div class="mute">Timesheets are emailed to</div><div><b>${esc(s.adminEmail||"(not set)")}</b></div><p class="mute">Only an admin can change other settings, workers and PINs.</p></div>` + verLine() + phoneCardHTML();
+    $("#sOut").onclick = signOut; $("#sPin").onclick = () => choosePin(false); bindPhoneCard();
+    $("#mySave").onclick = async e => {
+      const email = $("#myEmail").value.trim(), rego = $("#myRego").value.trim().toUpperCase();
+      if(email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ toast("That email address doesn't look right."); return; }
+      try { const r = await busy(e.currentTarget, "Saving…", () => call("updateMe", {email, rego}));
+        const w = (S.settings.workers||[]).find(w => w.name === S.me.name); if(w){ w.email = r.email; w.rego = r.rego; }
+        $("#myRego").value = r.rego; toast("Saved"); }
+      catch(err){ writeErr(err); }
+    };
+    return;
   }
+  if(!keepBase) S.wBase = clone(s.workers||[]);   // the Workers list as this page first showed it
   $("#main").innerHTML = me + verLine() + `
     ${phoneCardHTML()}
     ${reminderCardHTML()}
@@ -2268,8 +2285,8 @@ function viewSettings(){
     <div class="actions"><button class="pri" id="sSave">Save settings</button></div>`;
   $("#sOut").onclick = signOut; $("#sPin").onclick = () => choosePin(false);
   bindOrdersCard(); bindPhoneCard(); bindReminderCard();
-  $("#addW").onclick = () => { const st=collectSettings(); st.workers.push({name:"",rego:"",email:"",pin:"",admin:false}); S.settings=st; viewSettings(); };
-  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ const st=collectSettings(); st.workers.splice(Number(b.dataset.del),1); S.settings=st; viewSettings(); });
+  $("#addW").onclick = () => { const st=collectSettings(); st.workers.push({name:"",rego:"",email:"",pin:"",admin:false}); S.settings=st; viewSettings(true); };
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ const st=collectSettings(); st.workers.splice(Number(b.dataset.del),1); S.settings=st; viewSettings(true); });
   $("#sSave").onclick = async () => {
     const st = collectSettings(); st.workers = st.workers.filter(w=>w.name);
     if(!st.workers.some(w=>w.admin)){ toast("Keep at least one admin."); return; }
@@ -2283,7 +2300,7 @@ function collectSettings(){
   const ws=[...document.querySelectorAll("[data-w]")].map(r=>({name:r.querySelector('[data-f=name]').value.trim(), rego:r.querySelector('[data-f=rego]').value.trim().toUpperCase(),
     email:r.querySelector('[data-f=email]').value.trim(), pin:r.querySelector('[data-f=pin]').value.trim(), admin:r.querySelector('[data-f=admin]').checked}));
   const luS = $("#sLuS").value || "12:00", luF = $("#sLuF").value || "12:30";
-  return Object.assign({fcmConfig:S.settings.fcmConfig||"", fcmVapid:S.settings.fcmVapid||""}, {company:$("#sCo").value.trim(), accessCode:($("#sAc") && $("#sAc").value.trim()) || S.settings.accessCode || "jones1898", lunchStart:luS, lunchFinish:luF, lunch:Math.max(0, (mins(luF)||0)-(mins(luS)||0)), ordinaryHours:Number($("#sOrd").value)||38, supplier:$("#sSup").value.trim(),
+  return Object.assign({fcmConfig:S.settings.fcmConfig||"", fcmVapid:S.settings.fcmVapid||"", workersBase:S.wBase||null}, {company:$("#sCo").value.trim(), accessCode:($("#sAc") && $("#sAc").value.trim()) || S.settings.accessCode || "jones1898", lunchStart:luS, lunchFinish:luF, lunch:Math.max(0, (mins(luF)||0)-(mins(luS)||0)), ordinaryHours:Number($("#sOrd").value)||38, supplier:$("#sSup").value.trim(),
     adminEmail:$("#sAdm").value.trim(), jobEmail:$("#sJob").value.trim(), fromAlias:$("#sFrom").value.trim(), ccWorker:$("#sCc").checked, showPrices:$("#sPr").checked, tsOnly:$("#sTso").checked, emailQuery: ($("#oQ") && $("#oQ").value.trim()) || S.settings.emailQuery || "", workers:ws}, readReminderSettings());
 }
 
