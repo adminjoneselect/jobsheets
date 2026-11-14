@@ -68,6 +68,21 @@ table.wk td[data-d]{cursor:pointer}
 @media(min-width:700px){#modal{align-items:center}#modal .sheet{border-radius:16px}}
 .sheet h3{margin:0 0 6px;font-size:18px}
 .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+/* scrolling 24-hour time picker */
+input[data-time]{cursor:pointer;caret-color:transparent;font-variant-numeric:tabular-nums}
+#tp{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+#tp .tps{background:var(--bg);width:100%;max-width:420px;border-radius:16px 16px 0 0;padding:14px 16px 18px}
+@media(min-width:700px){#tp{align-items:center}#tp .tps{border-radius:16px}}
+#tp .tpt{font-weight:700;font-size:17px;text-align:center;margin-bottom:6px}
+#tp .tpw{position:relative;display:flex;justify-content:center;align-items:center;gap:6px;height:220px;margin:4px 0 10px}
+#tp .tpc{height:220px;width:96px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;position:relative;z-index:1;
+  -webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+#tp .tpc::-webkit-scrollbar{display:none}
+#tp .tpc div{height:44px;line-height:44px;text-align:center;font-size:26px;scroll-snap-align:center;font-variant-numeric:tabular-nums;color:var(--ink)}
+#tp .tpc .pad{height:88px;scroll-snap-align:none}
+#tp .tpb{position:absolute;left:50%;transform:translateX(-50%);width:230px;height:44px;top:88px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+#tp .tpx{font-size:26px;font-weight:700;position:relative;z-index:1}
+#tp .tph{display:flex;justify-content:center;gap:60px;font-size:12px;color:var(--mute,#6b736f);text-transform:uppercase;letter-spacing:.05em}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #toast.show{opacity:1}
 #upd{display:none;background:#e3f1e8;color:#14532d;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer}
@@ -127,7 +142,7 @@ const money = n => "$" + (Number(n)||0).toLocaleString("en-AU",{minimumFractionD
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2400); }
-const APP_VERSION = "2026.11.14.2";   // must match APP_VERSION in Code.gs
+const APP_VERSION = "2026.11.15.2";   // must match APP_VERSION in Code.gs
 const verNum = v => String(v||"0").split(".").map(n=>parseInt(n,10)||0);
 const verCmp = (a,b) => { const x=verNum(a), y=verNum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 /* compare this page with the Google script after each load */
@@ -295,6 +310,39 @@ function choosePin(forced){
   };
   setTimeout(() => $("#pinNew").focus(), 50);
 }
+/* ---------- 24-hour time picker: tap a time box, scroll hours and minutes, Done ---------- */
+const TP_STEP = 5;   // minutes on the wheel (a time already saved that isn't on a 5-minute step is still offered)
+function timePicker(inp){
+  const lab = (inp.closest("div") && inp.closest("div").querySelector("label")) ? inp.closest("div").querySelector("label").textContent : "Time";
+  let [h, m] = (/^(\d{1,2}):(\d{2})/.exec(inp.value) || []).slice(1).map(Number);
+  if(h == null || isNaN(h)){ const d = new Date(); h = d.getHours(); m = Math.round(d.getMinutes()/TP_STEP)*TP_STEP; if(m===60){ m=0; h=(h+1)%24; } }
+  const mins = []; for(let i=0;i<60;i+=TP_STEP) mins.push(i); if(!mins.includes(m)) { mins.push(m); mins.sort((a,b)=>a-b); }
+  const p2 = n => String(n).padStart(2,"0");
+  const col = (id, vals) => `<div class="tpc" id="${id}"><div class="pad"></div>${vals.map(v=>`<div data-v="${v}">${p2(v)}</div>`).join("")}<div class="pad"></div></div>`;
+  const back = document.createElement("div"); back.id = "tp";
+  back.innerHTML = `<div class="tps"><div class="tpt">${esc(lab)}</div><div class="tph"><span>Hour</span><span>Min</span></div>
+    <div class="tpw"><div class="tpb"></div>${col("tpH", [...Array(24).keys()])}<div class="tpx">:</div>${col("tpM", mins)}</div>
+    <div class="actions" style="margin-top:0"><button id="tpX">Cancel</button><button class="pri" id="tpOk">Done</button></div></div>`;
+  document.body.appendChild(back);
+  const H = back.querySelector("#tpH"), M = back.querySelector("#tpM"), ROW = 44;
+  const pick = c => { const items = c.querySelectorAll("[data-v]"); const i = Math.max(0, Math.min(items.length-1, Math.round(c.scrollTop/ROW))); return Number(items[i].dataset.v); };
+  const go = (c, v, smooth) => { const items = [...c.querySelectorAll("[data-v]")]; const i = Math.max(0, items.findIndex(x=>Number(x.dataset.v)===v)); c.scrollTo({top:i*ROW, behavior: smooth ? "smooth" : "auto"}); };
+  requestAnimationFrame(() => { go(H, h); go(M, m); });
+  [H, M].forEach(c => c.addEventListener("click", e => { const t = e.target.closest("[data-v]"); if(t) go(c, Number(t.dataset.v), true); }));
+  const close = () => { back.remove(); };
+  back.addEventListener("click", e => { if(e.target === back) close(); });
+  back.querySelector("#tpX").onclick = close;
+  back.querySelector("#tpOk").onclick = () => {
+    inp.value = p2(pick(H)) + ":" + p2(pick(M)); close();
+    inp.dispatchEvent(new Event("input", {bubbles:true})); inp.dispatchEvent(new Event("change", {bubbles:true}));
+  };
+}
+document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("input[data-time]"); if(t && !t.disabled){ t.blur(); timePicker(t); } });
+/* typed on a computer: tidy "7:5" / "0730" into 07:05 / 07:30 */
+document.addEventListener("change", e => { const t = e.target; if(!t.matches || !t.matches("input[data-time]")) return;
+  const v = t.value.trim(); const m = /^(\d{1,2})[:.\s]?(\d{2})$/.exec(v);
+  if(m && +m[1] < 24 && +m[2] < 60){ const nv = String(+m[1]).padStart(2,"0")+":"+m[2]; if(nv !== v){ t.value = nv; t.dispatchEvent(new Event("input", {bubbles:true})); } }
+  else if(v) t.value = ""; }, true);
 (function boot(){ if(!lsGet("code", "")) showCode(); else if(S.me) startApp(); else showLogin(); })();
 
 /* ---------- writes ---------- */
@@ -524,13 +572,14 @@ function regoFor(name){ const w=(S.settings.workers||[]).find(w=>w.name===name);
 function editLabour(job, idx){
   const isNew = idx==null;
   const defWorker = (S.me && S.me.name) || "";
-  const e = isNew ? {date:today(), worker:defWorker, start:"07:00", finish:"15:30", lunch:0, rego:regoFor(defWorker), wip:job.status!=="complete", desc:"", ioa:false, comment:""} : clone(job.labour[idx]);
+  const nt0 = isNew ? nextTimes(defWorker, today()) : null;
+  const e = isNew ? {date:today(), worker:defWorker, start:nt0.start, finish:nt0.finish, lunch:0, rego:regoFor(defWorker), wip:job.status!=="complete", desc:"", ioa:false, comment:""} : clone(job.labour[idx]);
   const noWorkers = !(S.settings.workers||[]).length;
   openModal(`<h3>${isNew?"Add labour":"Edit labour"} – #${esc(job.jobNo)}</h3>
     <div class="grid2"><div><label>Date</label><input id="lDate" type="date" value="${esc(e.date)}"></div>
     <div><label>Worker</label>${noWorkers?`<input id="lWorkerT" value="${esc(e.worker)}" placeholder="Name">`:`<select id="lWorker">${workerOpts(e.worker)}</select><input id="lWorkerT" placeholder="Name" style="display:none;margin-top:6px">`}</div></div>
-    <div class="grid2"><div><label>Start</label><input id="lStart" type="time" value="${esc(e.start)}"></div>
-    <div><label>Finish</label><input id="lFin" type="time" value="${esc(e.finish)}"></div></div>
+    <div class="grid2"><div><label>Start</label><input id="lStart" type="text" data-time inputmode="none" autocomplete="off" placeholder="--:--" value="${esc(e.start)}"></div>
+    <div><label>Finish</label><input id="lFin" type="text" data-time inputmode="none" autocomplete="off" placeholder="--:--" value="${esc(e.finish)}"></div></div>
     <div id="luWrap">${lunchHTML(e.worker, e.date)}</div>
     <div class="grid2"><div><label>Vehicle rego</label><input id="lRego" value="${esc(e.rego)}" style="text-transform:uppercase"></div>
     <div><label>&nbsp;</label><label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin:0;padding:9px 0"><input type="checkbox" id="lWip" style="width:auto" ${e.wip?"checked":""}> Job still in progress (WIP)</label></div></div>
@@ -542,8 +591,11 @@ function editLabour(job, idx){
   const curWorker = () => (!wSel || wSel.value==="__new") ? wT.value.trim() : wSel.value;
   const upd = () => { const x={start:$("#lStart").value, finish:$("#lFin").value}; const L = readLunch(); const lm = overlapWith(x, L);
     $("#lHrs").textContent = `Hours on this job: ${hrs(Math.max(0,grossMin(x)-lm)/60)} (${hrs(grossMin(x)/60)} on site` + (L.none ? ", no lunch taken)" : lm ? `, less ${lm} min lunch)` : ", lunch not during this job)"); };
-  const relunch = () => { $("#luWrap").innerHTML = lunchHTML(curWorker(), $("#lDate").value); bindLunch(upd); upd(); };
-  ["lStart","lFin"].forEach(id => $("#"+id).oninput = upd); bindLunch(upd); upd();
+  let timesTouched = !isNew;   // until someone changes the times, follow the chosen worker/date
+  const relunch = () => {
+    if(!timesTouched){ const nt = nextTimes(curWorker(), $("#lDate").value); $("#lStart").value = nt.start; $("#lFin").value = nt.finish; }
+    $("#luWrap").innerHTML = lunchHTML(curWorker(), $("#lDate").value); bindLunch(upd); upd(); };
+  ["lStart","lFin"].forEach(id => $("#"+id).oninput = () => { timesTouched = true; upd(); }); bindLunch(upd); upd();
   $("#lDate").onchange = relunch;
   if(wSel) wSel.onchange = () => { if(wSel.value==="__new"){ wT.style.display=""; wT.focus(); } else { wT.style.display="none"; const r=regoFor(wSel.value); if(r) $("#lRego").value=r; } relunch(); };
   $("#mCancel").onclick = closeModal;
@@ -995,7 +1047,7 @@ function lunchHTML(worker, date){
   return `<div class="card" id="luBox" style="margin:12px 0 0;padding:10px 12px">
     <div class="row"><b class="grow">Lunch break</b><span class="mute" style="font-size:12px">${esc(worker||"")} · whole day</span></div>
     <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin:8px 0 0"><input type="checkbox" id="luNone" style="width:auto" ${d.none?"checked":""}> No lunch taken</label>
-    <div class="grid2" id="luTimes" style="display:${d.none?"none":"grid"}"><div><label>Lunch start</label><input id="luS" type="time" value="${esc(d.start||"")}"></div><div><label>Lunch finish</label><input id="luF" type="time" value="${esc(d.finish||"")}"></div></div>
+    <div class="grid2" id="luTimes" style="display:${d.none?"none":"grid"}"><div><label>Lunch start</label><input id="luS" type="text" data-time inputmode="none" autocomplete="off" placeholder="--:--" value="${esc(d.start||"")}"></div><div><label>Lunch finish</label><input id="luF" type="text" data-time inputmode="none" autocomplete="off" placeholder="--:--" value="${esc(d.finish||"")}"></div></div>
     <div class="mute" style="font-size:12px;margin-top:4px">${L ? "Already set for this day – changing it updates the whole day." : "Usual times filled in – change them if lunch was different."}</div></div>`;
 }
 function readLunch(){ const none = $("#luNone").checked; return {none, start: none ? "" : $("#luS").value, finish: none ? "" : $("#luF").value}; }
@@ -1414,11 +1466,12 @@ async function saveJobSheetToDrive(j, quiet, btn){
 function editHours(h){
   const isNew = !h;
   const worker = isNew ? S.ts.worker : h.worker;
-  const e = isNew ? {id:uid(), date:S.ts.date, worker, start:"07:00", finish:"15:30", lunch:0,
+  const nt = isNew ? nextTimes(worker, S.ts.date) : null;
+  const e = isNew ? {id:uid(), date:S.ts.date, worker, start:nt.start, finish:nt.finish, lunch:0,
                      rego:regoFor(worker), wip:false, desc:"", jobNo:"", customer:"", ioa:false, comment:""} : clone(h);
   const open = S.jobs.filter(j=>j.status!=="complete").sort((a,b)=>String(b.jobNo).localeCompare(String(a.jobNo),undefined,{numeric:true}));
   const lv = (k, t) => `<label style="flex:1;display:flex;gap:6px;align-items:center;justify-content:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin:0;border:1px solid var(--line,#ddd);border-radius:10px;padding:9px 4px;background:var(--card,#fff)"><input type="checkbox" data-lv="${k}" style="width:auto;margin:0" ${e.leave===k?"checked":""}>${t}</label>`;
-  openModal(`<h3>${isNew?"Add hours":"Edit hours"} – ${esc(worker)}</h3><div class="mute">${fmtD(e.date)}</div>
+  openModal(`<h3>${isNew?"Add hours":"Edit hours"} – ${esc(worker)}</h3><div class="mute">${fmtD(e.date)}${nt && nt.after ? ` · starts when your last job finished (${esc(nt.after)})` : ""}</div>
     <label>Day off?</label><div class="row" style="gap:6px">${lv("rdo","RDO")}${lv("al","Annual leave")}${lv("sick","Sick day")}</div>
     <div id="hLeave" style="display:none"><label>Hours</label><input id="hLH" type="number" step="0.1" min="0" max="24" inputmode="decimal" value="${e.leave ? esc(e.hours) : dayHours()}">
       <div class="mute" style="font-size:12px;margin-top:4px">A full day is filled in – change it for a part day. Shows on the timesheet as <b id="hLT"></b>.</div></div>
@@ -1426,8 +1479,8 @@ function editHours(h){
     ${isNew && !tsOnlyMe()?`<label>Job</label><select id="hJob"><option value="">Not on a job card – type it in below</option>${open.map(j=>`<option value="${esc(j.id)}">#${esc(j.jobNo)} · ${esc(j.customer)}</option>`).join("")}</select>`:""}
     <div id="hFree"><div class="grid2"><div><label>Job number</label><input id="hNo" value="${esc(e.jobNo)}" placeholder="${tsOnlyMe()?"e.g. 70424":"optional"}" inputmode="numeric" list="hNoList" autocomplete="off"><datalist id="hNoList">${knownJobs().map(k=>`<option value="${esc(k.no)}">${esc(k.cust)}</option>`).join("")}</datalist></div>
     <div><label>Customer</label><input id="hCu" value="${esc(e.customer)}" placeholder="e.g. GW, Prison, Shed"></div></div></div>
-    <div class="grid2"><div><label>Start</label><input id="hS" type="time" value="${esc(e.start)}"></div>
-    <div><label>Finish</label><input id="hF" type="time" value="${esc(e.finish)}"></div></div>
+    <div class="grid2"><div><label>Start</label><input id="hS" type="text" data-time inputmode="none" autocomplete="off" placeholder="--:--" value="${esc(e.start)}"></div>
+    <div><label>Finish</label><input id="hF" type="text" data-time inputmode="none" autocomplete="off" placeholder="--:--" value="${esc(e.finish)}"></div></div>
     ${lunchHTML(worker, e.date)}
     <div class="grid2"><div><label>Vehicle rego</label><input id="hR" value="${esc(e.rego)}" style="text-transform:uppercase"></div>
     <div><label>&nbsp;</label><label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin:0;padding:9px 0"><input type="checkbox" id="hW" style="width:auto" ${e.wip?"checked":""}> WIP</label></div></div>
@@ -1500,6 +1553,16 @@ function descFull(e, base){ return [base !== undefined ? base : (e.desc||""), e.
 const extrasHTML = (e, p) => `<label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin:10px 0 0"><input type="checkbox" id="${p}Ioa" style="width:auto" ${e.ioa?"checked":""}> IOA Allowance</label>
     <label>Comments</label><input id="${p}Com" value="${esc(e.comment||"")}" placeholder="e.g. EBA site, etc.">
     <div class="mute" style="font-size:12px;margin-top:4px">IOA and comments are added to the description on the timesheet.</div>`;
+/* new entries start where that person's last job of the day finished; finish defaults to normal knock-off (15:30) */
+const DAY_START = "07:00", DAY_END = "15:30";
+function nextTimes(worker, date){
+  const done = tsRows(worker, date).filter(r => !r.e.leave && r.e.finish && mins(r.e.finish) != null);
+  if(!done.length) return {start:DAY_START, finish:DAY_END, after:""};
+  const last = done.map(r=>r.e.finish).sort((a,b)=>mins(a)-mins(b)).pop();
+  const t = n => String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+  const finish = mins(DAY_END) > mins(last) ? DAY_END : t(Math.min(mins(last)+60, 23*60+55));
+  return {start:last, finish, after:last};
+}
 function tsRows(worker, date){
   const rows = [];
   for(const j of S.jobs) for(const e of (j.labour||[])) if(e.worker===worker && e.date===date) rows.push({j, e});
@@ -2068,13 +2131,13 @@ function reminderCardHTML(){
           <button class="ghost" id="pSetup" style="padding:4px 0">Change Firebase setup…</button>`
         : `<div class="mute">Push notifications need a free Firebase project – see <b>Part A2b</b> of the guide, then tap below.</div><button class="pri" id="pSetup" style="width:100%;margin-top:8px">Set up Firebase…</button>`}
       <label ${lab}><input type="checkbox" id="rOn" style="width:auto" ${s.reminderOn?"checked":""}> Remind workers at</label>
-      <input type="time" id="rTime" value="${esc(s.reminderTime||"17:00")}">
+      <input type="text" data-time inputmode="none" autocomplete="off" placeholder="--:--" id="rTime" value="${esc(s.reminderTime||"17:00")}">
       <label>On these days</label>
       <div class="row" style="gap:4px;flex-wrap:wrap">${RDAYS.map((d,i)=>`<label class="chip" style="display:flex;gap:4px;align-items:center;margin:0;text-transform:none;font-size:14px;color:var(--ink);font-weight:400;border:1px solid var(--line,#ddd);border-radius:16px;padding:4px 10px"><input type="checkbox" data-day="${i+1}" style="width:auto;margin:0" ${days.includes(i+1)?"checked":""}>${d}</label>`).join("")}</div>
       <label>Who gets reminded</label>
       <select id="rRule"><option value="sent" ${s.reminderRule!=="hours"?"selected":""}>Anyone who hasn't emailed today's timesheet</option><option value="hours" ${s.reminderRule==="hours"?"selected":""}>Anyone with no hours logged today</option></select>
       <label ${lab}><input type="checkbox" id="rSum" style="width:auto" ${s.summaryOn?"checked":""}> Send admins a list of who's missing at</label>
-      <input type="time" id="rSumT" value="${esc(s.summaryTime||"17:30")}">
+      <input type="text" data-time inputmode="none" autocomplete="off" placeholder="--:--" id="rSumT" value="${esc(s.summaryTime||"17:30")}">
       <div class="mute" style="margin-top:6px">Tap <b>Save settings</b> at the bottom to apply. Reminders arrive within 15 minutes of the time. Each person turns them on for their own phone in Settings.</div>
       ${last?`<div class="mute" style="margin-top:6px">Last sent ${esc(last.at)}${last.reminders?`: reminded ${esc(last.reminders.sent.join(", ")||"nobody")}`:""}${last.summary?` · summary listed ${esc(last.summary.missing.join(", ")||"nobody")}`:""}.</div>`:""}
       ${p.ready?`<button id="pNow" style="width:100%;margin-top:8px">Send reminders now (test)</button>`:""}
@@ -2148,7 +2211,7 @@ function viewSettings(){
     <div class="card"><label style="margin-top:0">Business name</label><input id="sCo" value="${esc(s.company)}">
     <label>App access code</label><input id="sAc" value="${esc(s.accessCode||"jones1898")}" autocapitalize="off" autocorrect="off" spellcheck="false">
     <div class="mute">Typed once on each phone before the list of names shows. If you change it, everyone types the new one next time they open the app.</div>
-    <div class="grid2"><div><label>Usual lunch start</label><input id="sLuS" type="time" value="${esc(s.lunchStart||"12:00")}"></div><div><label>Usual lunch finish</label><input id="sLuF" type="time" value="${esc(s.lunchFinish||"12:30")}"></div></div>
+    <div class="grid2"><div><label>Usual lunch start</label><input id="sLuS" type="text" data-time inputmode="none" autocomplete="off" placeholder="--:--" value="${esc(s.lunchStart||"12:00")}"></div><div><label>Usual lunch finish</label><input id="sLuF" type="text" data-time inputmode="none" autocomplete="off" placeholder="--:--" value="${esc(s.lunchFinish||"12:30")}"></div></div>
     <label>Ordinary hours per week (overtime after this)</label><input id="sOrd" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(s.ordinaryHours||38)}">
     <div class="mute" style="margin-top:6px">Filled in for each person's day – they change it if lunch was different, or tick "No lunch taken".</div>
     <label>Usual supplier</label><input id="sSup" value="${esc(s.supplier||"")}" placeholder="Pre-selected when adding materials">
