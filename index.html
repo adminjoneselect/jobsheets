@@ -142,7 +142,7 @@ const money = n => "$" + (Number(n)||0).toLocaleString("en-AU",{minimumFractionD
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2400); }
-const APP_VERSION = "2026.11.15.6";   // must match APP_VERSION in Code.gs
+const APP_VERSION = "2026.11.16.1";   // must match APP_VERSION in Code.gs
 const verNum = v => String(v||"0").split(".").map(n=>parseInt(n,10)||0);
 const verCmp = (a,b) => { const x=verNum(a), y=verNum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 /* compare this page with the Google script after each load */
@@ -1486,6 +1486,7 @@ function editHours(h){
     ${lunchHTML(worker, e.date)}
     <div class="grid2"><div><label>Vehicle rego</label><input id="hR" value="${esc(e.rego)}" style="text-transform:uppercase"></div>
     <div><label>&nbsp;</label><label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin:0;padding:9px 0"><input type="checkbox" id="hW" style="width:auto" ${e.wip?"checked":""}> WIP</label></div></div>
+    <div class="mute" id="hAuto" style="font-size:12px;margin-top:4px;color:var(--brand,#1f6f4a)"></div>
     <label>Job Description / Location</label><textarea id="hD" placeholder="e.g. Shed Time, Gippsland Water Factory, Superior, Ect">${esc(e.desc)}</textarea>
     </div>
     ${extrasHTML(e, "h")}
@@ -1505,7 +1506,17 @@ function editHours(h){
   document.querySelectorAll("[data-lv]").forEach(c => c.onchange = () => { if(c.checked) document.querySelectorAll("[data-lv]").forEach(o => { if(o!==c) o.checked = false; }); showLeave(); });
   showLeave();
   if($("#hJob")) $("#hJob").onchange = () => { $("#hFree").style.display = $("#hJob").value ? "none" : ""; };
-  $("#hNo").oninput = () => { const k = knownJobs().find(x=>x.no===$("#hNo").value.trim()); if(k && k.cust && !$("#hCu").value.trim()) $("#hCu").value = k.cust; };
+  // typing a job number that's been used before fills in its customer and description (only boxes that are empty
+  // or still hold what was filled in automatically – anything typed by hand is left alone)
+  const auto = {cu:"", d:""};
+  $("#hNo").oninput = () => {
+    const no = $("#hNo").value.trim(), k = knownJobs().find(x => x.no === no);
+    const cu = $("#hCu"), d = $("#hD");
+    const fill = (el, key, val) => { if(!el.value.trim() || el.value === auto[key]){ el.value = val; auto[key] = val; } };
+    if(k){ fill(cu, "cu", k.cust||""); fill(d, "d", k.desc||""); }
+    else { if(auto.cu && cu.value === auto.cu){ cu.value = ""; } if(auto.d && d.value === auto.d){ d.value = ""; } auto.cu = auto.d = ""; }
+    $("#hAuto").textContent = k && (k.cust || k.desc) ? `Filled in from job ${no} – change it if this job was different.` : "";
+  };
   $("#mCancel").onclick = closeModal;
   if(!isNew) $("#hDel").onclick = async () => { try{ await call("deleteHours", {id:e.id}); S.hours = S.hours.filter(x=>x.id!==e.id); closeModal(); render(); toast("Removed"); }catch(err){ writeErr(err); } };
   $("#hSave").onclick = async () => {
@@ -1545,9 +1556,13 @@ function editHours(h){
 /* job numbers already used (job cards + typed-in hours), newest first, for the job number suggestions */
 function knownJobs(){
   const m = new Map();
-  const add = (no, cust, d) => { no = String(no||"").trim(); if(!no) return; const o = m.get(no); if(!o || (d||"") > o.d) m.set(no, {no, cust: cust || (o && o.cust) || "", d: d||""}); };
-  (S.jobs||[]).filter(j=>j.status!=="complete").forEach(j => add(j.jobNo, j.customer, lastDate(j)));
-  (S.hours||[]).forEach(h => add(h.jobNo, h.customer, h.date));
+  // newest wins, but a blank customer/description never wipes out an older one
+  const add = (no, cust, desc, d) => { no = String(no||"").trim(); if(!no) return; const o = m.get(no); d = d||"";
+    if(!o) { m.set(no, {no, cust: cust||"", desc: desc||"", d}); return; }
+    const newer = d >= o.d;
+    m.set(no, {no, cust: (newer ? cust||o.cust : o.cust||cust) || "", desc: (newer ? desc||o.desc : o.desc||desc) || "", d: newer ? d : o.d}); };
+  (S.jobs||[]).filter(j=>j.status!=="complete").forEach(j => add(j.jobNo, j.customer, j.desc, lastDate(j)));
+  (S.hours||[]).filter(h=>!h.leave).forEach(h => add(h.jobNo, h.customer, h.desc, h.date));
   return [...m.values()].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,60);
 }
 /* description as printed: what was done + IOA ALLOWANCE + comments, e.g. "Switchboard upgrade – IOA ALLOWANCE – EBA site" */
