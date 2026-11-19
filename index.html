@@ -111,6 +111,7 @@ input[data-time]{cursor:pointer;caret-color:transparent;font-variant-numeric:tab
 <nav class="tabs" style="display:none">
   <button data-v="jobs" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Jobs</button>
   <button data-v="timesheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Timesheet</button>
+  <button data-v="pay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.8 3 2.1 3 .9 3 2.1-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v11"/></svg>Pay</button>
   <button data-v="inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>Products</button>
   <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </nav>
@@ -142,7 +143,7 @@ const money = n => "$" + (Number(n)||0).toLocaleString("en-AU",{minimumFractionD
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2400); }
-const APP_VERSION = "2026.11.16.1";   // must match APP_VERSION in Code.gs
+const APP_VERSION = "2026.11.19.5";   // must match APP_VERSION in Code.gs
 const verNum = v => String(v||"0").split(".").map(n=>parseInt(n,10)||0);
 const verCmp = (a,b) => { const x=verNum(a), y=verNum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 /* compare this page with the Google script after each load */
@@ -169,7 +170,7 @@ const lsGet = (k,d) => { try { const v = LS && LS.getItem(k); return v==null ? d
 const lsSet = (k,v) => { try { LS && LS.setItem(k, JSON.stringify(v)); } catch(e){} };
 
 /* ---------- state ---------- */
-const DEFAULT_SETTINGS = {company:"WR & EL Jones Electrical",workers:[],lunch:30,lunchStart:"12:00",lunchFinish:"12:30",ordinaryHours:38,supplier:"",adminEmail:"timesheets@joneselect.com.au",jobEmail:"",fromAlias:"",ccWorker:true,showPrices:false};
+const DEFAULT_SETTINGS = {company:"WR & EL Jones Electrical",workers:[],lunch:30,lunchStart:"12:00",lunchFinish:"12:30",ordinaryHours:38,otAfter:8,otT15:2,payToolHr:0.59,payTravelDay:8.69,payIoa:"",payIoaUnit:"day",payLoading:17.5,paySuper:12,payWeekStart:2,supplier:"",adminEmail:"timesheets@joneselect.com.au",jobEmail:"",fromAlias:"",ccWorker:true,showPrices:false};
 const S = {
   me: lsGet("me", null), isAdmin:false, ready:{jobs:false,inv:false,set:false},
   jobs:[], hours:[], items:[], settings:clone(DEFAULT_SETTINGS),
@@ -396,6 +397,7 @@ function render(force){
   if(S.view==="jobs") S.jobId ? viewJob() : viewJobs();
   else if(S.view==="timesheet") viewTimesheet();
   else if(S.view==="inventory") viewInventory();
+  else if(S.view==="pay") viewPay();
   else viewSettings();
   if(aid && $("#"+aid) && aid!=="sheet"){ const el=$("#"+aid); el.focus(); try{ if(sel!=null) el.setSelectionRange(sel,sel); }catch(e){} }
 }
@@ -1235,8 +1237,134 @@ async function setOnCall(name, date, on){
   render(true);
 }
 
+/* ---------- Overtime: per day, first 8 h ordinary, next 2 h time and a half, the rest double time ----------
+   Leave (RDO / annual / sick) is paid as ordinary time and never counts toward overtime. */
+function otRules(){ const a = Number(S.settings.otAfter), b = Number(S.settings.otT15); return {after: isNaN(a) ? 8 : a, t15: isNaN(b) ? 2 : b}; }
+function dayBreak(name, d){
+  const rows = tsRows(name, d), R = otRules();
+  const worked = rows.filter(r=>!r.e.leave).reduce((s,r)=>s+netHrs(r.e),0);
+  const leave = rows.filter(r=>r.e.leave).reduce((s,r)=>s+netHrs(r.e),0);
+  const ord = Math.min(worked, R.after), t15 = Math.min(Math.max(worked-R.after,0), R.t15), t2 = Math.max(worked-R.after-R.t15,0);
+  return {worked, leave, ord, t15, t2, total: worked+leave};
+}
+function sumBreak(list){ return list.reduce((a,b)=>({worked:a.worked+b.worked, leave:a.leave+b.leave, ord:a.ord+b.ord, t15:a.t15+b.t15, t2:a.t2+b.t2, total:a.total+b.total}), {worked:0,leave:0,ord:0,t15:0,t2:0,total:0}); }
+function breakHTML(b, big){
+  const part = (lab, v, warn) => `<span style="white-space:nowrap">${lab} <b${warn&&v?' style="color:var(--warn)"':""}>${hrs(v)}</b></span>`;
+  return [part("Ordinary", b.ord), part("Time and a half", b.t15, true), part("Double time", b.t2, true)].concat(b.leave?[part("Leave", b.leave)]:[]).join(` <span class="mute">·</span> `);
+}
+
+/* ---------- Pay estimate (rough weekly wage) ----------
+   The hourly rate and tax setting are kept on the worker's own phone only – never sent to the sheet.
+   Allowances / loading / super are company-wide settings. Tax = ATO Schedule 1 weekly formula, 2026–27. */
+const TAX_2627 = {   // weekly earnings x less than, a, b  (published 17 June 2026, for pays 1 Jul 2026 – 30 Jun 2027)
+  scale2: [[362,0,0],[538,0.15,54.3462],[673,0.25,108.2135],[721,0.17,54.3473],[865,0.179,60.8377],[1282,0.3227,185.1935],[2596,0.32,181.7319],[3653,0.39,363.4627],[Infinity,0.47,655.7704]],
+  scale1: [[188,0.15,0.15],[371,0.2084,11.0185],[515,0.179,0.1066],[932,0.3227,74.1674],[2246,0.32,71.6508],[3303,0.39,228.8816],[Infinity,0.47,493.1893]]
+};
+function payg(gross, threshold){
+  const x = Math.floor(gross) + 0.99, rows = threshold ? TAX_2627.scale2 : TAX_2627.scale1;
+  const r = rows.find(r => x < r[0]); return Math.max(0, Math.round(r[1]*x - r[2]));
+}
+const payMoney = n => "$" + (Math.round(n*100)/100).toLocaleString("en-AU", {minimumFractionDigits:2, maximumFractionDigits:2});
+function payPeriod(date){ const ws = Number(S.settings.payWeekStart); const st0 = isNaN(ws) ? 2 : ws;   // 0 = Monday
+  const dow = (parseD(date).getDay()+6)%7; const back = (dow - st0 + 7) % 7; const st = addDays(date, -back);
+  return Array.from({length:7}, (_,i)=>addDays(st,i)); }
+function payEstimate(name, date, rate, threshold){
+  const set = S.settings, days = payPeriod(date), R = otRules();
+  let ord=0, t15=0, t2=0, al=0, otherLeave=0, daysWorked=0, ioaH=0, ioaDays=0;
+  days.forEach(d => {
+    const b = dayBreak(name, d); ord += b.ord; t15 += b.t15; t2 += b.t2;
+    const rows = tsRows(name, d);
+    rows.filter(r=>r.e.leave).forEach(r => { if(r.e.leave==="al") al += netHrs(r.e); else otherLeave += netHrs(r.e); });
+    if(b.worked > 0) daysWorked++;
+    const io = rows.filter(r=>!r.e.leave && r.e.ioa); if(io.length){ ioaDays++; ioaH += io.reduce((s,r)=>s+netHrs(r.e),0); }
+  });
+  // RDO bank: an 8 h day is 7.6 h paid now + 0.4 h banked for the monthly RDO (40 h worked -> 38 h paid + 2 h banked)
+  const paidShare = Math.min(1, (Number(set.ordinaryHours)||38) / ((R.after||8) * 5));
+  const banked = ord * (1 - paidShare), ordPaid = ord - banked;
+  const L = [], add = (label, qty, unit, amt) => { if(amt > 0.004) L.push({label, qty, unit, amt}); };
+  add("Ordinary", ordPaid, rate, ordPaid*rate);
+  add("Time and a half", t15, rate*1.5, t15*rate*1.5);
+  add("Double time", t2, rate*2, t2*rate*2);
+  add("Annual leave", al, rate, al*rate);
+  add("Leave loading " + (Number(set.payLoading)||0) + "%", al, rate*(Number(set.payLoading)||0)/100, al*rate*(Number(set.payLoading)||0)/100);
+  add("RDO / sick leave", otherLeave, rate, otherLeave*rate);
+  const tool = Number(set.payToolHr)||0, trav = Number(set.payTravelDay)||0, ioa = Number(set.payIoa)||0;
+  add("Tool allowance", ordPaid, tool, ordPaid*tool);
+  add("Travel allowance", daysWorked, trav, daysWorked*trav);
+  if(ioa) set.payIoaUnit==="hour" ? add("IOA allowance", ioaH, ioa, ioaH*ioa) : add("IOA allowance", ioaDays, ioa, ioaDays*ioa);
+  const gross = L.reduce((s,l)=>s+l.amt,0), tax = gross ? payg(gross, threshold) : 0;
+  const ote = L.filter(l=>!/Time and a half|Double time/.test(l.label)).reduce((s,l)=>s+l.amt,0);
+  return {days, lines:L, gross, tax, net: gross - tax, sup: ote*(Number(set.paySuper)||0)/100, ioaMissing: !ioa && ioaDays>0, banked};
+}
+function payBoxInner(name, date){
+  const rate = Number(lsGet("payRate", "")) || 0, thr = lsGet("payTFT", true) !== false;
+  const head = `<div class="grid2" style="align-items:end"><div><label style="margin-top:0">My hourly rate</label><input id="payRate" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 44.34" value="${rate?esc(rate):""}"></div>
+    <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px;color:var(--ink);font-weight:400;margin:0 0 10px"><input type="checkbox" id="payTFT" style="width:auto" ${thr?"checked":""}> Tax-free threshold</label></div>
+    <div class="mute" style="font-size:12px">Saved on this phone only – nobody else can see it.</div>`;
+  if(!rate) return head;
+  const P = payEstimate(name, date, rate, thr);
+  const per = `${fmtDAU(P.days[0]).slice(0,5)} – ${fmtDAU(P.days[6]).slice(0,5)}`;
+  const old = today() > "2027-06-30" ? `<div class="mute" style="color:var(--warn);font-size:12px">The tax figure uses the 2026–27 ATO table – it may be out of date.</div>` : "";
+  return head + `<div class="mute" style="margin-top:8px">Pay week ${esc(per)}</div>
+    <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:4px">
+    ${P.lines.map(l=>`<tr><td style="padding:3px 0">${esc(l.label)}<div class="mute" style="font-size:12px">${hrs(l.qty)} × ${payMoney(l.unit)}</div></td><td class="num" style="text-align:right">${payMoney(l.amt)}</td></tr>`).join("") || `<tr><td class="mute">No hours yet this pay week.</td><td></td></tr>`}
+    <tr style="border-top:1px solid var(--line)"><td style="padding-top:6px"><b>Gross</b></td><td class="num" style="text-align:right;padding-top:6px"><b>${payMoney(P.gross)}</b></td></tr>
+    <tr><td>Tax (PAYG)</td><td class="num" style="text-align:right">−${payMoney(P.tax)}</td></tr>
+    <tr><td><b>Take-home (rough)</b></td><td class="num" style="text-align:right;font-size:18px"><b>${payMoney(P.net)}</b></td></tr>
+    <tr><td class="mute" style="font-size:12px">Super paid by the company (${Number(S.settings.paySuper)||0}%)</td><td class="num mute" style="text-align:right;font-size:12px">${payMoney(P.sup)}</td></tr>
+    ${P.banked > 0.004 ? `<tr><td class="mute" style="font-size:12px">RDO hours banked this week (paid when you take your RDO)</td><td class="num mute" style="text-align:right;font-size:12px">${hrs(P.banked)} h</td></tr>` : ""}</table>
+    ${P.ioaMissing?`<div class="mute" style="font-size:12px">IOA days aren’t counted yet – the office hasn’t set the IOA allowance amount.</div>`:""}
+    <div class="mute" style="font-size:12px;margin-top:4px">An estimate only – your payslip is the real figure. Doesn’t include study-loan repayments, salary sacrifice or other deductions.</div>${old}`;
+}
+function payCardHTML(name, date){
+  if(!S.me || name !== S.me.name) return "";   // only your own pay, with your own rate
+  return `<div class="card"><b>Pay estimate</b><div id="payBox" style="margin-top:6px">${payBoxInner(name, date)}</div></div>`;
+}
+/* ---------- Pay tab: your own pay week – hours and a rough wage ---------- */
+function viewPay(){
+  $("#title").textContent = "Pay estimate";
+  const name = S.me && S.me.name; if(!name){ $("#main").innerHTML = ""; return; }
+  S.payDate = S.payDate || today();
+  const days = payPeriod(S.payDate), R = otRules();
+  const per = days.map(d => ({d, b: dayBreak(name, d)}));
+  const tot = sumBreak(per.map(x=>x.b));
+  const cell = v => v ? hrs(v) : "";
+  $("#main").innerHTML = `
+    <div class="card">
+      <label style="margin-top:0">Pay week</label>
+      <div class="row"><button id="pyPrev">‹</button><div class="grow" style="text-align:center"><b>${esc(fmtD(days[0]))}</b> – <b>${esc(fmtD(days[6]))}</b></div><button id="pyNext">›</button></div>
+      <div style="margin-top:10px"><span class="big num">${hrs(tot.total)}</span> <span class="mute">hours · ${esc(name)}</span></div>
+      <div style="margin-top:4px;font-size:14px;line-height:1.6">${breakHTML(tot)}</div>
+      <table class="wk" style="margin-top:8px;width:100%;min-width:0;font-size:14px"><tr><th style="text-align:left">Day</th><th>Hours</th><th>Ord</th><th>×1.5</th><th>×2</th></tr>
+        ${per.map(({d,b}) => `<tr data-pd="${d}" style="cursor:pointer"><td style="text-align:left">${esc(dayName(d).slice(0,3))} ${parseD(d).getDate()}</td><td><b>${cell(b.total)}</b></td><td>${cell(b.ord + b.leave)}</td><td>${b.t15?`<b style="color:var(--warn)">${hrs(b.t15)}</b>`:""}</td><td>${b.t2?`<b style="color:var(--warn)">${hrs(b.t2)}</b>`:""}</td></tr>`).join("")}
+      </table>
+      <div class="mute" style="font-size:12px;margin-top:6px">Overtime is per day: after ${R.after} h, time and a half for ${R.t15} h, then double time. Tap a day to open its timesheet.</div>
+    </div>
+    <div class="card"><b>Rough wage</b><div id="payBox" style="margin-top:6px">${payBoxInner(name, S.payDate)}</div></div>`;
+  $("#pyPrev").onclick = () => { S.payDate = addDays(days[0], -7); viewPay(); };
+  $("#pyNext").onclick = () => { S.payDate = addDays(days[0], 7); viewPay(); };
+  document.querySelectorAll("[data-pd]").forEach(tr => tr.onclick = () => { S.view = "timesheet"; S.ts.mode = "day"; S.ts.worker = name; S.ts.date = tr.dataset.pd; render(true); window.scrollTo(0,0); });
+  bindPayCard(name, S.payDate);
+}
+function bindPayCard(name, date){
+  const box = $("#payBox"); if(!box) return;
+  const bind = () => {
+    $("#payRate").onchange = () => { const v = Number($("#payRate").value); lsSet("payRate", v > 0 ? v : null); box.innerHTML = payBoxInner(name, date); bind(); };
+    $("#payTFT").onchange = () => { lsSet("payTFT", $("#payTFT").checked); box.innerHTML = payBoxInner(name, date); bind(); };
+  };
+  bind();
+}
+
 /* ---------- Weekly hours ---------- */
-function weekStart(d){ const x = parseD(d); const dow = (x.getDay()+6)%7; return addDays(d, -dow); } // Monday
+/* "This week" summary on the daily timesheet */
+function weekCardHTML(name, date){
+  const st = weekStart(date), days = Array.from({length:7}, (_,i)=>addDays(st,i));
+  const b = sumBreak(days.map(d => dayBreak(name, d)));
+  return `<div class="card"><div class="row"><div class="grow"><b>This week</b> <span class="mute">${esc(fmtDAU(st).slice(0,5))} – ${esc(fmtDAU(days[6]).slice(0,5))}</span></div><div><span class="num" style="font-size:20px;font-weight:600">${hrs(b.total)}</span> <span class="mute">h</span></div></div>
+    <div style="margin-top:4px;font-size:14px;line-height:1.6">${breakHTML(b)}</div>
+    <div class="mute" style="font-size:12px;margin-top:2px">Overtime is per day: after ${otRules().after} h, time and a half for ${otRules().t15} h, then double time.</div></div>`;
+}
+function weekStart(d){ return payPeriod(d)[0]; }   // the week runs on the pay week (Settings → Week starts on; Wednesday by default)
 function weekData(start){
   const days = Array.from({length:7}, (_,i)=>addDays(start,i));
   const all = (S.settings.workers||[]).map(w=>w.name);
@@ -1246,7 +1374,8 @@ function weekData(start){
     const perDay = days.map(d => tsRows(name, d).reduce((s,r)=>s+netHrs(r.e),0));
     const oc = days.map(d => isOnCall(name, d));
     const total = perDay.reduce((a,b)=>a+b,0);
-    return {name, perDay, oc, total, ot: Math.max(0, total-ord)};
+    const br = sumBreak(days.map(d => dayBreak(name, d)));
+    return {name, perDay, oc, total, br, ot: br.t15 + br.t2};
   });
   return {days, rows, ord};
 }
@@ -1261,13 +1390,15 @@ function viewWeek(){
     <div class="card">
       <label style="margin-top:0">Week</label>
       <div class="row"><button id="wkPrev">‹</button><div class="grow" style="text-align:center"><b>${fmtD(start)}</b> – <b>${fmtD(days[6])}</b></div><button id="wkNext">›</button></div>
-      <div style="margin-top:10px"><span class="big num">${hrs(tot)}</span> <span class="mute">hours · ${rows.length} ${rows.length===1?"person":"people"} · ordinary hours ${ord}/week</span></div>
+      <div style="margin-top:10px"><span class="big num">${hrs(tot)}</span> <span class="mute">hours · ${rows.length} ${rows.length===1?"person":"people"}</span></div>
+      <div style="margin-top:4px;font-size:14px;line-height:1.6">${breakHTML(sumBreak(rows.map(r=>r.br)))}</div>
+      <div class="mute" style="font-size:12px">Overtime is worked out per day: after ${otRules().after} h it's time and a half for ${otRules().t15} h, then double time.</div>
       ${!tsOnlyMe() && rows.some(r=>r.total>0||r.oc.some(Boolean)) ? pdfButtons("wk") : ""}
     </div>
     <div class="card" style="overflow-x:auto;padding:8px">
-      <table class="wk"><tr><th style="text-align:left">Name</th>${days.map((d,i)=>`<th>${D[i]}<br><span class="mute">${parseD(d).getDate()}</span></th>`).join("")}<th>Total</th><th>O/T</th></tr>
+      <table class="wk"><tr><th style="text-align:left">Name</th>${days.map((d,i)=>`<th>${dayName(d).slice(0,3)}<br><span class="mute">${parseD(d).getDate()}</span></th>`).join("")}<th>Total</th><th>Ord</th><th>×1.5</th><th>×2</th></tr>
       ${rows.map(r=>`<tr><td style="text-align:left;white-space:nowrap">${esc(r.name)}</td>${r.perDay.map((h,i)=>`<td data-d="${days[i]}" data-n="${esc(r.name)}">${h?hrs(h):""}${r.oc[i]?`<div class="oc">ON CALL</div>`:""}</td>`).join("")}
-        <td><b>${hrs(r.total)}</b></td><td>${r.ot?`<b style="color:var(--warn)">${hrs(r.ot)}</b>`:""}</td></tr>`).join("")}
+        <td><b>${hrs(r.total)}</b></td><td>${hrs(r.br.ord + r.br.leave)}</td><td>${r.br.t15?`<b style="color:var(--warn)">${hrs(r.br.t15)}</b>`:""}</td><td>${r.br.t2?`<b style="color:var(--warn)">${hrs(r.br.t2)}</b>`:""}</td></tr>`).join("")}
       </table>
       <div class="mute" style="margin-top:6px">Tap a day to open that person's daily timesheet.</div>
     </div>`;
@@ -1295,9 +1426,9 @@ function weekPDF(start){
   let y = 16;
   doc.setFont("helvetica","bold"); doc.setFontSize(15); doc.text("Weekly hours", X, y);
   doc.setFont("helvetica","normal"); doc.setFontSize(11);
-  doc.text(`${S.settings.company||""}   ·   Week ${dayName(start).slice(0,3)} ${fmtDAU(start)} – ${dayName(days[6]).slice(0,3)} ${fmtDAU(days[6])}   ·   Ordinary hours ${ord}/week`, X, y+7);
+  doc.text(`${S.settings.company||""}   ·   Week ${dayName(start).slice(0,3)} ${fmtDAU(start)} – ${dayName(days[6]).slice(0,3)} ${fmtDAU(days[6])}   ·   Overtime per day: after ${otRules().after} h time and a half for ${otRules().t15} h, then double time (leave counts as ordinary)`, X, y+7);
   y += 13;
-  const cols = [["Name",55]].concat(days.map((d,i)=>[`${D[i]} ${fmtDAU(d).slice(0,5)}`,24])).concat([["Total",25],["Overtime",25]]);
+  const cols = [["Name",51]].concat(days.map((d,i)=>[`${dayName(d).slice(0,3)} ${fmtDAU(d).slice(0,5)}`,22])).concat([["Total",17],["Ordinary",19],["x1.5",16],["x2",16]]);
   const xs=[]; cols.reduce((x,c,i)=>(xs[i]=x,x+c[1]),X);
   const rh = 11;
   const rowLine = (cells, bold, fill) => {
@@ -1309,9 +1440,10 @@ function weekPDF(start){
     y += rh;
   };
   rowLine(cols.map(c=>c[0]), true, true);
-  rows.forEach(r => rowLine([r.name].concat(r.perDay.map((h,i)=>[h?hrs(h):"", r.oc[i]?"ON CALL":""].filter(Boolean).join("\n"))).concat([hrs(r.total), r.ot?hrs(r.ot):""])));
+  const bcol = b => [hrs(b.ord + b.leave), b.t15?hrs(b.t15):"", b.t2?hrs(b.t2):""];
+  rows.forEach(r => rowLine([r.name].concat(r.perDay.map((h,i)=>[h?hrs(h):"", r.oc[i]?"ON CALL":""].filter(Boolean).join("\n"))).concat([hrs(r.total)]).concat(bcol(r.br))));
   const dayTot = days.map((_,i)=>rows.reduce((s,r)=>s+r.perDay[i],0));
-  rowLine(["Total"].concat(dayTot.map(h=>h?hrs(h):"")).concat([hrs(rows.reduce((s,r)=>s+r.total,0)), (rows.some(r=>r.ot)?hrs(rows.reduce((s,r)=>s+r.ot,0)):"")]), true, true);
+  rowLine(["Total"].concat(dayTot.map(h=>h?hrs(h):"")).concat([hrs(rows.reduce((s,r)=>s+r.total,0))]).concat(bcol(sumBreak(rows.map(r=>r.br)))), true, true);
   // detail per person
   y += 8;
   const newPage = () => { doc.addPage(); y = 16; };
@@ -1320,7 +1452,7 @@ function weekPDF(start){
     const ocDays = days.filter((d,i)=>r.oc[i]);
     if(!entries.length && !ocDays.length) return;
     if(y > 170) newPage();
-    doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.text(`${r.name} – ${hrs(r.total)} h${r.ot?` (${hrs(r.ot)} overtime)`:""}${ocDays.length?`  ·  On call: ${ocDays.map(d=>dayName(d).slice(0,3)+" "+fmtDAU(d).slice(0,5)).join(", ")}`:""}`, X, y); y += 2;
+    doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.text(`${r.name} – ${hrs(r.total)} h${r.ot?` (ordinary ${hrs(r.br.ord + r.br.leave)}, x1.5 ${hrs(r.br.t15)}, x2 ${hrs(r.br.t2)})`:""}${ocDays.length?`  ·  On call: ${ocDays.map(d=>dayName(d).slice(0,3)+" "+fmtDAU(d).slice(0,5)).join(", ")}`:""}`, X, y); y += 2;
     doc.setFont("helvetica","normal"); doc.setFontSize(9);
     entries.forEach(({d, j, e}) => {
       if(y > 196) newPage();
@@ -1643,9 +1775,11 @@ function viewTimesheet(){
       ${S.ts.worker?`<label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin-top:10px"><input type="checkbox" id="tsOC" style="width:auto" ${oc?"checked":""}> On call ${esc(dayName(S.ts.date))}</label>
         <div class="row" style="margin-top:6px"><div class="grow">Lunch: <b>${LB ? esc(lunchText(LB)) : `<span class="mute" style="font-weight:400">not entered</span>`}</b></div><button class="ghost" id="tsLunch">${LB?"Change":"Add"}</button></div>`:""}
       <div style="margin-top:10px"><span class="big num">${hrs(total)}</span> <span class="mute">hours · ${rows.length} job${rows.length===1?"":"s"}</span></div>
+      ${S.ts.worker && total ? `<div style="margin-top:4px;font-size:14px;line-height:1.6">${breakHTML(dayBreak(S.ts.worker, S.ts.date))}</div>` : ""}
       ${S.ts.worker?`<button id="tsAdd" style="width:100%;margin-top:10px">+ Add hours</button>`:""}
       ${canSend?pdfButtons("ts")+`<div class="mute" style="margin-top:6px">Goes to ${esc(S.settings.adminEmail||"(set in Settings)")}</div>`:""}
     </div>
+    ${S.ts.worker ? weekCardHTML(S.ts.worker, S.ts.date) : ""}
     <div class="tsWrap"><div class="tsPaper">
       <table><colgroup>${TS_COLS.map(c=>`<col style="width:${(c[1]/tw*100).toFixed(2)}%">`).join("")}</colgroup>
       <tr>${TS_COLS.map(c=>`<th>${c[0]}</th>`).join("")}</tr>
@@ -2284,7 +2418,19 @@ function viewSettings(keepBase){
     <label>App access code</label><input id="sAc" value="${esc(s.accessCode||"jones1898")}" autocapitalize="off" autocorrect="off" spellcheck="false">
     <div class="mute">Typed once on each phone before the list of names shows. If you change it, everyone types the new one next time they open the app.</div>
     <div class="grid2"><div><label>Usual lunch start</label><input id="sLuS" type="text" data-time inputmode="none" autocomplete="off" placeholder="--:--" value="${esc(s.lunchStart||"12:00")}"></div><div><label>Usual lunch finish</label><input id="sLuF" type="text" data-time inputmode="none" autocomplete="off" placeholder="--:--" value="${esc(s.lunchFinish||"12:30")}"></div></div>
-    <label>Ordinary hours per week (overtime after this)</label><input id="sOrd" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(s.ordinaryHours||38)}">
+    <label>Normal hours per week</label><input id="sOrd" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(s.ordinaryHours||38)}">
+    <div class="mute" style="font-size:12px;margin-top:4px">Paid hours. A full RDO / leave / sick day is this ÷ 5 (38 → 7.6 h). In the pay estimate, an 8 h day is 7.6 h paid + 0.4 h banked for the RDO.</div>
+    <div class="grid2"><div><label>Overtime after (h a day)</label><input id="sOtA" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(s.otAfter==null?8:s.otAfter)}"></div>
+      <div><label>Time and a half for (h)</label><input id="sOtB" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(s.otT15==null?2:s.otT15)}"></div></div>
+    <div class="mute" style="font-size:12px;margin-top:4px">Then double time for the rest of the day. Leave never counts as overtime.</div>
+    <label style="margin-top:14px">Pay estimate (workers type their own hourly rate)</label>
+    <div class="grid2"><div><label>Tool allowance $/ordinary h</label><input id="sPTool" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(s.payToolHr==null?0.59:s.payToolHr)}"></div>
+      <div><label>Travel allowance $/day</label><input id="sPTrav" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(s.payTravelDay==null?8.69:s.payTravelDay)}"></div></div>
+    <div class="grid2"><div><label>IOA allowance $</label><input id="sPIoa" type="number" inputmode="decimal" step="0.01" min="0" placeholder="not set" value="${esc(s.payIoa==null?"":s.payIoa)}"></div>
+      <div><label>IOA paid per</label><select id="sPIoaU"><option value="day" ${s.payIoaUnit!=="hour"?"selected":""}>Day</option><option value="hour" ${s.payIoaUnit==="hour"?"selected":""}>Hour</option></select></div></div>
+    <div class="grid2"><div><label>Annual leave loading %</label><input id="sPLoad" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(s.payLoading==null?17.5:s.payLoading)}"></div>
+      <div><label>Super %</label><input id="sPSup" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(s.paySuper==null?12:s.paySuper)}"></div></div>
+    <label>Week starts on (pay week)</label><select id="sPWk">${["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map((d,i)=>`<option value="${i}" ${Number(s.payWeekStart==null?2:s.payWeekStart)===i?"selected":""}>${d}</option>`).join("")}</select>
     <div class="mute" style="margin-top:6px">Filled in for each person's day – they change it if lunch was different, or tick "No lunch taken".</div>
     <label>Usual supplier</label><input id="sSup" value="${esc(s.supplier||"")}" placeholder="Pre-selected when adding materials">
     <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400"><input type="checkbox" id="sPr" style="width:auto" ${s.showPrices?"checked":""}> Show prices</label>
@@ -2315,7 +2461,7 @@ function collectSettings(){
   const ws=[...document.querySelectorAll("[data-w]")].map(r=>({name:r.querySelector('[data-f=name]').value.trim(), rego:r.querySelector('[data-f=rego]').value.trim().toUpperCase(),
     email:r.querySelector('[data-f=email]').value.trim(), pin:r.querySelector('[data-f=pin]').value.trim(), admin:r.querySelector('[data-f=admin]').checked}));
   const luS = $("#sLuS").value || "12:00", luF = $("#sLuF").value || "12:30";
-  return Object.assign({fcmConfig:S.settings.fcmConfig||"", fcmVapid:S.settings.fcmVapid||"", workersBase:S.wBase||null}, {company:$("#sCo").value.trim(), accessCode:($("#sAc") && $("#sAc").value.trim()) || S.settings.accessCode || "jones1898", lunchStart:luS, lunchFinish:luF, lunch:Math.max(0, (mins(luF)||0)-(mins(luS)||0)), ordinaryHours:Number($("#sOrd").value)||38, supplier:$("#sSup").value.trim(),
+  return Object.assign({fcmConfig:S.settings.fcmConfig||"", fcmVapid:S.settings.fcmVapid||"", workersBase:S.wBase||null}, {company:$("#sCo").value.trim(), accessCode:($("#sAc") && $("#sAc").value.trim()) || S.settings.accessCode || "jones1898", lunchStart:luS, lunchFinish:luF, lunch:Math.max(0, (mins(luF)||0)-(mins(luS)||0)), ordinaryHours:Number($("#sOrd").value)||38, otAfter:($("#sOtA").value===""?8:Number($("#sOtA").value)), otT15:($("#sOtB").value===""?2:Number($("#sOtB").value)), payToolHr:Number($("#sPTool").value)||0, payTravelDay:Number($("#sPTrav").value)||0, payIoa:$("#sPIoa").value===""?"":Number($("#sPIoa").value), payIoaUnit:$("#sPIoaU").value, payLoading:Number($("#sPLoad").value)||0, paySuper:Number($("#sPSup").value)||0, payWeekStart:Number($("#sPWk").value), supplier:$("#sSup").value.trim(),
     adminEmail:$("#sAdm").value.trim(), jobEmail:$("#sJob").value.trim(), fromAlias:$("#sFrom").value.trim(), ccWorker:$("#sCc").checked, showPrices:$("#sPr").checked, tsOnly:$("#sTso").checked, emailQuery: ($("#oQ") && $("#oQ").value.trim()) || S.settings.emailQuery || "", workers:ws}, readReminderSettings());
 }
 
