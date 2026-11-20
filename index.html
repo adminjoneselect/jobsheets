@@ -144,7 +144,7 @@ const money = n => "$" + (Number(n)||0).toLocaleString("en-AU",{minimumFractionD
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2400); }
-const APP_VERSION = "2026.11.20.6";   // must match APP_VERSION in Code.gs
+const APP_VERSION = "2026.11.20.7";   // must match APP_VERSION in Code.gs
 const verNum = v => String(v||"0").split(".").map(n=>parseInt(n,10)||0);
 const verCmp = (a,b) => { const x=verNum(a), y=verNum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 /* compare this page with the Google script after each load */
@@ -381,6 +381,10 @@ async function replaceInventory(items, onProg){
 document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => { S.view=b.dataset.v; S.jobId=null; render(true); window.scrollTo(0,0); });
 $("#backBtn").onclick = () => { S.jobId=null; render(true); };
 let lastView = "";
+const TOUCHED = new Set();
+$("#main").addEventListener("input", e => { if(e.target.id) TOUCHED.add(e.target.id); });
+$("#main").addEventListener("change", e => { if(e.target.id) TOUCHED.add(e.target.id); });
+$("#main").addEventListener("click", e => { if(e.target.closest("button")) TOUCHED.clear(); }, true);   // a button (Save etc.) ends the edit
 function render(force){
   const key = S.view + "|" + (S.jobId||"");
   const a = document.activeElement, aid = a && a.id, sel = a && a.selectionStart;
@@ -388,6 +392,9 @@ function render(force){
     if(aid==="jobQ") renderJobList(); else renderInvList(); return;
   }
   if(!force && key===lastView && S.view==="settings") return; // don't wipe unsaved edits
+  // Background refreshes (sign-in load, products load, 30 s refresh) must not wipe what someone is typing on the page
+  const keep = (!force && key===lastView) ? [...TOUCHED].map(id => { const el = $("#"+id); return el && {id, v: el.type==="checkbox" ? el.checked : el.value}; }).filter(Boolean) : [];
+  if(force || key!==lastView) TOUCHED.clear();
   if(tsOnlyMe() && (S.view==="jobs" || S.view==="inventory")){ S.view = "timesheet"; S.jobId = null; }
   if(tsOnlyMe()) S.ts.worker = S.me.name;
   document.querySelectorAll('nav.tabs button[data-v="jobs"], nav.tabs button[data-v="inventory"]').forEach(b => b.style.display = tsOnlyMe() ? "none" : "");
@@ -401,6 +408,7 @@ function render(force){
   else if(S.view==="pay") viewPay();
   else if(S.view==="leave") viewLeave();
   else viewSettings();
+  keep.forEach(k => { const el = $("#"+k.id); if(!el) return; if(el.type==="checkbox") el.checked = k.v; else el.value = k.v; el.dispatchEvent(new Event("input", {bubbles:true})); });
   if(aid && $("#"+aid) && aid!=="sheet"){ const el=$("#"+aid); el.focus(); try{ if(sel!=null) el.setSelectionRange(sel,sel); }catch(e){} }
 }
 
