@@ -112,6 +112,7 @@ input[data-time]{cursor:pointer;caret-color:transparent;font-variant-numeric:tab
   <button data-v="jobs" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Jobs</button>
   <button data-v="timesheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Timesheet</button>
   <button data-v="pay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.8 3 2.1 3 .9 3 2.1-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v11"/></svg>Pay</button>
+  <button data-v="leave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>Leave</button>
   <button data-v="inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>Products</button>
   <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </nav>
@@ -143,7 +144,7 @@ const money = n => "$" + (Number(n)||0).toLocaleString("en-AU",{minimumFractionD
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2400); }
-const APP_VERSION = "2026.11.19.5";   // must match APP_VERSION in Code.gs
+const APP_VERSION = "2026.11.20.6";   // must match APP_VERSION in Code.gs
 const verNum = v => String(v||"0").split(".").map(n=>parseInt(n,10)||0);
 const verCmp = (a,b) => { const x=verNum(a), y=verNum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 /* compare this page with the Google script after each load */
@@ -170,7 +171,7 @@ const lsGet = (k,d) => { try { const v = LS && LS.getItem(k); return v==null ? d
 const lsSet = (k,v) => { try { LS && LS.setItem(k, JSON.stringify(v)); } catch(e){} };
 
 /* ---------- state ---------- */
-const DEFAULT_SETTINGS = {company:"WR & EL Jones Electrical",workers:[],lunch:30,lunchStart:"12:00",lunchFinish:"12:30",ordinaryHours:38,otAfter:8,otT15:2,payToolHr:0.59,payTravelDay:8.69,payIoa:"",payIoaUnit:"day",payLoading:17.5,paySuper:12,payWeekStart:2,supplier:"",adminEmail:"timesheets@joneselect.com.au",jobEmail:"",fromAlias:"",ccWorker:true,showPrices:false};
+const DEFAULT_SETTINGS = {company:"WR & EL Jones Electrical",workers:[],lunch:30,lunchStart:"12:00",lunchFinish:"12:30",ordinaryHours:38,otAfter:8,otT15:2,payToolHr:0.59,payTravelDay:8.69,payIoa:"",payIoaUnit:"day",payLoading:17.5,paySuper:12,payWeekStart:2,leaveAlDays:20,leaveSickDays:10,leaveRdoDays:13,offAlDays:25,offSickDays:10,offRdoDays:13,supplier:"",adminEmail:"timesheets@joneselect.com.au",jobEmail:"",fromAlias:"",ccWorker:true,showPrices:false};
 const S = {
   me: lsGet("me", null), isAdmin:false, ready:{jobs:false,inv:false,set:false},
   jobs:[], hours:[], items:[], settings:clone(DEFAULT_SETTINGS),
@@ -398,6 +399,7 @@ function render(force){
   else if(S.view==="timesheet") viewTimesheet();
   else if(S.view==="inventory") viewInventory();
   else if(S.view==="pay") viewPay();
+  else if(S.view==="leave") viewLeave();
   else viewSettings();
   if(aid && $("#"+aid) && aid!=="sheet"){ const el=$("#"+aid); el.focus(); try{ if(sel!=null) el.setSelectionRange(sel,sel); }catch(e){} }
 }
@@ -575,7 +577,7 @@ function editLabour(job, idx){
   const isNew = idx==null;
   const defWorker = (S.me && S.me.name) || "";
   const nt0 = isNew ? nextTimes(defWorker, today()) : null;
-  const e = isNew ? {date:today(), worker:defWorker, start:nt0.start, finish:nt0.finish, lunch:0, rego:regoFor(defWorker), wip:job.status!=="complete", desc:"", ioa:false, comment:""} : clone(job.labour[idx]);
+  const e = isNew ? {date:today(), worker:defWorker, start:nt0.start, finish:nt0.finish, lunch:0, rego:regoFor(defWorker), wip:job.status!=="complete", desc:"", ioa:false, comment:"", offshore:lastOffshore(defWorker, today())} : clone(job.labour[idx]);
   const noWorkers = !(S.settings.workers||[]).length;
   openModal(`<h3>${isNew?"Add labour":"Edit labour"} – #${esc(job.jobNo)}</h3>
     <div class="grid2"><div><label>Date</label><input id="lDate" type="date" value="${esc(e.date)}"></div>
@@ -606,7 +608,7 @@ function editLabour(job, idx){
     const worker = (!wSel || wSel.value==="__new") ? wT.value.trim() : wSel.value;
     const L = readLunch();
     const ne = {date:$("#lDate").value, worker, start:$("#lStart").value, finish:$("#lFin").value, lunch:0,
-      rego:$("#lRego").value.trim().toUpperCase(), wip:$("#lWip").checked, desc:$("#lDesc").value.trim(), ioa:$("#lIoa").checked, comment:$("#lCom").value.trim()};
+      rego:$("#lRego").value.trim().toUpperCase(), wip:$("#lWip").checked, desc:$("#lDesc").value.trim(), ioa:$("#lIoa").checked, offshore:$("#lOff").checked, comment:$("#lCom").value.trim()};
     if(!ne.date || !ne.worker){ toast("Date and worker are needed."); return; }
     if(!ne.start || !ne.finish){ toast("Enter start and finish times."); return; }
     if(!L.none && (!L.start || !L.finish)){ toast("Enter lunch start and finish, or tick No lunch taken."); return; }
@@ -1275,7 +1277,7 @@ function payEstimate(name, date, rate, threshold){
     const b = dayBreak(name, d); ord += b.ord; t15 += b.t15; t2 += b.t2;
     const rows = tsRows(name, d);
     rows.filter(r=>r.e.leave).forEach(r => { if(r.e.leave==="al") al += netHrs(r.e); else otherLeave += netHrs(r.e); });
-    if(b.worked > 0) daysWorked++;
+    if(b.worked > 0 || rows.some(r=>r.e.leave)) daysWorked++;   // payslips pay travel on worked days AND leave/RDO days
     const io = rows.filter(r=>!r.e.leave && r.e.ioa); if(io.length){ ioaDays++; ioaH += io.reduce((s,r)=>s+netHrs(r.e),0); }
   });
   // RDO bank: an 8 h day is 7.6 h paid now + 0.4 h banked for the monthly RDO (40 h worked -> 38 h paid + 2 h banked)
@@ -1289,11 +1291,13 @@ function payEstimate(name, date, rate, threshold){
   add("Leave loading " + (Number(set.payLoading)||0) + "%", al, rate*(Number(set.payLoading)||0)/100, al*rate*(Number(set.payLoading)||0)/100);
   add("RDO / sick leave", otherLeave, rate, otherLeave*rate);
   const tool = Number(set.payToolHr)||0, trav = Number(set.payTravelDay)||0, ioa = Number(set.payIoa)||0;
-  add("Tool allowance", ordPaid, tool, ordPaid*tool);
+  const toolH = ordPaid + al + otherLeave; // payslip: tool allowance is paid on normal + RDO/leave hours
+  add("Tool allowance", toolH, tool, toolH*tool);
   add("Travel allowance", daysWorked, trav, daysWorked*trav);
   if(ioa) set.payIoaUnit==="hour" ? add("IOA allowance", ioaH, ioa, ioaH*ioa) : add("IOA allowance", ioaDays, ioa, ioaDays*ioa);
   const gross = L.reduce((s,l)=>s+l.amt,0), tax = gross ? payg(gross, threshold) : 0;
-  const ote = L.filter(l=>!/Time and a half|Double time/.test(l.label)).reduce((s,l)=>s+l.amt,0);
+  const ote = L.filter(l=>!/Time and a half|Double time|Leave loading/.test(l.label))   // loading is exempt from super (payslip)
+  .reduce((s,l)=>s+l.amt,0);
   return {days, lines:L, gross, tax, net: gross - tax, sup: ote*(Number(set.paySuper)||0)/100, ioaMissing: !ioa && ioaDays>0, banked};
 }
 function payBoxInner(name, date){
@@ -1320,6 +1324,111 @@ function payCardHTML(name, date){
   if(!S.me || name !== S.me.name) return "";   // only your own pay, with your own rate
   return `<div class="card"><b>Pay estimate</b><div id="payBox" style="margin-top:6px">${payBoxInner(name, date)}</div></div>`;
 }
+/* ---------- Leave tab: annual leave, sick & carer's leave and RDO balances ----------
+   Same method as the office leave spreadsheet: leave builds up for every calendar day of service, whatever hours
+   are worked – annual 20 days a year, sick & carer's 10, RDO 13 (each day = normal week ÷ 5, i.e. 7.6 h).
+   The worker types the balances from a payslip / the office sheet once (kept on their phone only); the app adds
+   each day's share from then on and takes off leave they enter on their timesheet.                              */
+const LEAVE_KEYS = [["al","Annual leave"],["sick","Sick & carer's"],["rdo","RDO bank"]];
+const OFF_KEYS = [["offAl","Offshore annual"],["offSick","Offshore sick"]];
+const ALL_KEYS = LEAVE_KEYS.concat(OFF_KEYS);
+const potFor = e => e.leave === "rdo" ? "rdo" : (e.offshore ? (e.leave === "al" ? "offAl" : "offSick") : e.leave);
+function leaveStart(name){ return lsGet("leave:" + name, null); }
+function leavePerYear(off){ const s = S.settings, n = (v, d) => v == null || v === "" ? d : Number(v);
+  return off ? {al: n(s.offAlDays,25), sick: n(s.offSickDays,10), rdo: n(s.offRdoDays,13)}
+             : {al: n(s.leaveAlDays,20), sick: n(s.leaveSickDays,10), rdo: n(s.leaveRdoDays,13)}; }
+const daysBetween = (a, b) => Math.round((parseD(b) - parseD(a)) / 86400000);
+/* Each calendar day of service earns leave at the onshore or offshore rate. A day you worked offshore counts as
+   offshore; days with no work (weekends, days off, leave) keep whatever you were last doing – so an offshore swing's
+   rest days stay offshore, and you're back to onshore from your first onshore day.                              */
+function leaveCalc(name, upto){
+  const st = leaveStart(name); if(!st) return null;
+  const day = (Number(S.settings.ordinaryHours)||38) / 5, on = leavePerYear(false), off = leavePerYear(true);
+  const worked = {}, leaveDates = new Set();
+  const note = (d, e) => { if(e.leave){ leaveDates.add(d); return; } (worked[d] = worked[d] || []).push(!!e.offshore); };
+  (S.hours||[]).forEach(h => { if(h.worker === name) note(h.date, h); });
+  (S.jobs||[]).forEach(j => (j.labour||[]).forEach(e => { if(e.worker === name) note(e.date, e); }));
+  const wd = Object.keys(worked).sort();
+  const seed = wd.filter(d => d <= st.asAt).pop();
+  let cat = seed ? worked[seed].some(Boolean) : false;
+  const earned = {al:0, sick:0, rdo:0, offAl:0, offSick:0}; let offDays = 0, onDays = 0;
+  const n = Math.max(0, daysBetween(st.asAt, upto));
+  for(let i = 1; i <= n; i++){
+    const d = addDays(st.asAt, i);
+    if(worked[d]) cat = worked[d].some(Boolean);
+    if(cat){ offDays++; earned.offAl += off.al/365*day; earned.offSick += off.sick/365*day; earned.rdo += off.rdo/365*day; }
+    else   { onDays++;  earned.al += on.al/365*day;     earned.sick += on.sick/365*day;     earned.rdo += on.rdo/365*day; }
+  }
+  const taken = [];
+  [...leaveDates].filter(d => d > st.asAt && d <= upto).sort().forEach(d =>
+    tsRows(name, d).filter(r => r.e.leave).forEach(r => taken.push({d, k:potFor(r.e), type:r.e.leave, off:!!r.e.offshore && r.e.leave !== "rdo", h:netHrs(r.e), c:r.e.comment||""})));
+  const used = {al:0, sick:0, rdo:0, offAl:0, offSick:0}; taken.forEach(t => used[t.k] += t.h);
+  const bal = {}; ALL_KEYS.forEach(([k]) => bal[k] = (Number(st[k])||0) + earned[k] - used[k]);
+  return {st, bal, earned, used, taken, elapsed: n, onDays, offDays, offNow: cat};
+}
+function viewLeave(){
+  $("#title").textContent = "Leave";
+  const name = S.me && S.me.name; if(!name){ $("#main").innerHTML = ""; return; }
+  const day = (Number(S.settings.ordinaryHours)||38) / 5;
+  const st = leaveStart(name);
+  const fmtBal = h => `<div style="white-space:nowrap"><span class="num" style="font-size:21px;font-weight:600">${hrs(Math.round(h*100)/100)}</span><span class="mute" style="font-size:13px"> h</span></div><div class="mute" style="font-size:12px">${(h/day).toFixed(1)} days</div>`;
+  if(!st){ $("#main").innerHTML = `<div class="card"><b>Set up your leave balances</b>
+      <p class="mute" style="margin:6px 0 0">Type the balances (in hours) from your <b>latest payslip</b> or the <b>office leave sheet</b>. The app then keeps them up to date from your timesheets. They’re kept on this phone only.</p></div>` + leaveFormHTML(null);
+    bindLeaveForm(name); return; }
+  const now = leaveCalc(name, today());
+  const future = []; (S.hours||[]).forEach(h => { if(h.worker === name && h.leave && h.date > today()) future.push(h.date); });
+  const horizon = future.length ? future.sort().pop() : today();
+  const all = leaveCalc(name, horizon), booked = all.taken.filter(t => t.d > today());
+  const Y = leavePerYear(now.offNow), perWeek = k => 7 * Y[k] / 365 * day, On = leavePerYear(false), Off = leavePerYear(true);
+  const tile = (k, l) => `<div style="flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;background:var(--bg)"><div style="font-size:12px;font-weight:600;margin-bottom:4px">${l}</div>${fmtBal(now.bal[k])}</div>`;
+  const tiles = keys => `<div class="row" style="gap:8px;align-items:stretch">${keys.map(([k,l]) => tile(k,l)).join("")}${keys.length === 2 ? `<div style="flex:1"></div>` : ""}</div>`;
+  const showOff = now.offDays > 0 || all.offDays > 0 || OFF_KEYS.some(([k]) => Math.abs(Number(st[k])||0) > 0.004 || Math.abs(all.bal[k]) > 0.004);
+  $("#main").innerHTML = `
+    <div class="card"><div class="mute" style="margin-bottom:6px">Your balances today (${esc(fmtD(today()))})</div>
+      ${tiles(LEAVE_KEYS)}
+      ${showOff ? `<div class="mute" style="font-size:12px;margin:10px 0 6px">Offshore</div>${tiles(OFF_KEYS)}` : `<div class="mute" style="font-size:12px;margin-top:8px">Offshore annual and sick leave show here once you have some.</div>`}
+      ${booked.length ? `<div class="mute" style="font-size:13px;margin-top:8px">After booked leave: ${(showOff ? ALL_KEYS : LEAVE_KEYS).map(([k,l]) => `${l} <b>${hrs(Math.round(all.bal[k]*100)/100)}</b> h`).join(" · ")}</div>` : ""}
+      <div class="mute" style="font-size:12px;margin-top:8px">${now.offNow ? "<b>Offshore</b> now – offshore annual" : "Builds up every week: annual"} +${perWeek("al").toFixed(2)} · ${now.offNow ? "offshore sick" : "sick"} +${perWeek("sick").toFixed(2)} · RDO +${perWeek("rdo").toFixed(2)} h a week</div>
+    </div>
+    <div class="card"><b>Leave taken and booked</b> <span class="mute">since ${esc(fmtD(st.asAt))}</span>
+      ${all.taken.length ? `<table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:6px">${all.taken.slice().reverse().map(t => `<tr data-ld="${t.d}" style="cursor:pointer"><td style="padding:5px 0;border-bottom:1px solid var(--line)">${esc(dayName(t.d).slice(0,3))} ${esc(fmtDAU(t.d).slice(0,5))}${t.d > today() ? ` <span class="pill">booked</span>` : ""}<div class="mute" style="font-size:12px">${esc(LEAVE[t.type])}${t.off ? " – OFFSHORE" : ""}${t.c ? " – " + esc(t.c) : ""}</div></td><td class="num" style="text-align:right;border-bottom:1px solid var(--line)">−${hrs(t.h)} h</td></tr>`).join("")}</table>`
+        : `<div class="mute" style="margin-top:6px">None yet. To take leave, go to <b>Timesheet → + Add hours</b> on that day and tick RDO, Annual leave or Sick day.</div>`}
+    </div>
+    <div class="card"><b>How it’s worked out</b>
+      <div class="mute" style="font-size:13px;margin-top:4px;line-height:1.5">Starting from your balances on ${esc(fmtD(st.asAt))} (annual ${hrs(st.al)} · sick ${hrs(st.sick)} · RDO ${hrs(st.rdo)} h${(Number(st.offAl)||Number(st.offSick)) ? ` · offshore annual ${hrs(Number(st.offAl)||0)} · offshore sick ${hrs(Number(st.offSick)||0)} h` : ""}).
+        Like the office leave sheet, leave builds up every day of service, whatever hours you work – onshore: annual ${On.al} days a year, sick ${On.sick}, RDO ${On.rdo}; offshore: annual ${Off.al}, sick ${Off.sick}, RDO ${Off.rdo} (a day = ${hrs(day)} h).
+        Since then: ${now.onDays} onshore days → annual +${hrs(Math.round(now.earned.al*100)/100)} · sick +${hrs(Math.round(now.earned.sick*100)/100)} h; ${now.offDays} offshore days → offshore annual +${hrs(Math.round(now.earned.offAl*100)/100)} · offshore sick +${hrs(Math.round(now.earned.offSick*100)/100)} h; RDO +${hrs(Math.round(now.earned.rdo*100)/100)} h.
+        Days you tick <b>Offshore</b> on your timesheet (and the days off in between) count as offshore. Leave ticked <b>Offshore leave</b> comes off the offshore balance.</div>
+      <div class="mute" style="font-size:12px;margin-top:6px">An estimate – the office leave sheet and your payslip are the real balances. If they drift apart, update from the latest figures.</div>
+      <div class="actions"><button id="lvEdit">Update balances</button></div></div>`;
+  document.querySelectorAll("[data-ld]").forEach(tr => tr.onclick = () => { S.view = "timesheet"; S.ts.mode = "day"; S.ts.worker = name; S.ts.date = tr.dataset.ld; render(true); window.scrollTo(0,0); });
+  $("#lvEdit").onclick = () => { openModal(`<h3>Update balances</h3>` + leaveFormHTML(st, true)); bindLeaveForm(name, true); };
+}
+function leaveFormHTML(st, inModal){
+  const v = k => st && st[k] != null ? esc(st[k]) : "";
+  return `${inModal ? "" : `<div class="card">`}
+    <div class="grid2"><div><label${inModal?"":` style="margin-top:0"`}>Annual leave (h)</label><input id="lvAl" type="number" inputmode="decimal" step="0.01" min="0" value="${v("al")}" placeholder="e.g. 86.45"></div>
+      <div><label${inModal?"":` style="margin-top:0"`}>Sick &amp; carer’s (h)</label><input id="lvSick" type="number" inputmode="decimal" step="0.01" min="0" value="${v("sick")}" placeholder="e.g. 52.3"></div></div>
+    <div class="grid2"><div><label>RDO bank (h)</label><input id="lvRdo" type="number" inputmode="decimal" step="0.01" min="0" value="${v("rdo")}" placeholder="e.g. 4.8"></div>
+      <div><label>Balances as at</label><input id="lvAsAt" type="date" value="${st ? esc(st.asAt) : today()}"></div></div>
+    <div class="grid2"><div><label>Offshore annual (h)</label><input id="lvOfA" type="number" inputmode="decimal" step="0.01" min="0" value="${v("offAl")}" placeholder="0"></div>
+      <div><label>Offshore sick (h)</label><input id="lvOfS" type="number" inputmode="decimal" step="0.01" min="0" value="${v("offSick")}" placeholder="0"></div></div>
+    <div class="mute" style="font-size:12px;margin-top:4px">Use the <b>hours</b> figures from your payslip or the office leave sheet, and the date they were worked out to. The app adds leave from the next day on. Kept on this phone only.</div>
+    <div class="actions">${inModal ? `<button id="mCancel">Cancel</button>` : ""}<button class="pri" id="lvSave">Save balances</button></div>${inModal ? "" : `</div>`}`;
+}
+function bindLeaveForm(name, inModal){
+  if(inModal) $("#mCancel").onclick = closeModal;
+  $("#lvSave").onclick = () => {
+    const n = id => $("#" + id).value === "" ? NaN : Number($("#" + id).value);
+    const al = n("lvAl"), sick = n("lvSick"), rdo = $("#lvRdo").value === "" ? 0 : n("lvRdo"), asAt = $("#lvAsAt").value;
+    if(isNaN(al) || isNaN(sick)){ toast("Enter your annual leave and sick leave hours from your payslip."); return; }
+    if(isNaN(rdo) || !asAt){ toast("Check the RDO hours and the date."); return; }
+    const offAl = $("#lvOfA").value === "" ? 0 : Number($("#lvOfA").value), offSick = $("#lvOfS").value === "" ? 0 : Number($("#lvOfS").value);
+    if(isNaN(offAl) || isNaN(offSick)){ toast("Check the offshore hours."); return; }
+    lsSet("leave:" + name, {al, sick, rdo, offAl, offSick, asAt}); if(inModal) closeModal(); toast("Leave balances saved"); viewLeave();
+  };
+}
+
 /* ---------- Pay tab: your own pay week – hours and a rough wage ---------- */
 function viewPay(){
   $("#title").textContent = "Pay estimate";
@@ -1602,7 +1711,7 @@ function editHours(h){
   const worker = isNew ? S.ts.worker : h.worker;
   const nt = isNew ? nextTimes(worker, S.ts.date) : null;
   const e = isNew ? {id:uid(), date:S.ts.date, worker, start:nt.start, finish:nt.finish, lunch:0,
-                     rego:regoFor(worker), wip:false, desc:"", jobNo:"", customer:"", ioa:false, comment:""} : clone(h);
+                     rego:regoFor(worker), wip:false, desc:"", jobNo:"", customer:"", ioa:false, comment:"", offshore:lastOffshore(worker, S.ts.date)} : clone(h);
   const open = S.jobs.filter(j=>j.status!=="complete").sort((a,b)=>String(b.jobNo).localeCompare(String(a.jobNo),undefined,{numeric:true}));
   const lv = (k, t) => `<label style="flex:1;display:flex;gap:6px;align-items:center;justify-content:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin:0;border:1px solid var(--line,#ddd);border-radius:10px;padding:9px 4px;background:var(--card,#fff)"><input type="checkbox" data-lv="${k}" style="width:auto;margin:0" ${e.leave===k?"checked":""}>${t}</label>`;
   openModal(`<h3>${isNew?"Add hours":"Edit hours"} – ${esc(worker)}</h3><div class="mute">${fmtD(e.date)}${nt && nt.after ? ` · starts when your last job finished (${esc(nt.after)})` : ""}</div>
@@ -1630,10 +1739,12 @@ function editHours(h){
   const leaveSel = () => { const c = document.querySelector("[data-lv]:checked"); return c ? c.dataset.lv : ""; };
   const showLeave = () => { const k = leaveSel();
     $("#hWork").style.display = k ? "none" : ""; $("#hLeave").style.display = k ? "" : "none";
-    const ioa = $("#hIoa").closest("label"); if(ioa) ioa.style.display = k ? "none" : "";
+    $("#hTicks").style.display = k === "rdo" ? "none" : "";
+    $("#hIoa").closest("label").style.display = k ? "none" : "";
+    $("#hOff").closest("label").lastChild.textContent = k ? " Offshore leave (take from offshore balance)" : " Offshore";
     $("#hHrs").style.display = k ? "none" : "";
     $("#hCom").placeholder = k ? "e.g. Doctor's certificate" : "e.g. EBA site, etc.";
-    const note = $("#hCom").nextElementSibling; if(note) note.textContent = k ? "Comments are added after " + LEAVE[k] + " on the timesheet." : "IOA and comments are added to the description on the timesheet.";
+    const note = $("#hCom").nextElementSibling; if(note) note.textContent = k ? "Comments are added after " + LEAVE[k] + " on the timesheet." : "Offshore, IOA and comments are added to the description on the timesheet. Offshore days build up leave at the offshore rate.";
     if(k) $("#hLT").textContent = LEAVE[k]; };
   document.querySelectorAll("[data-lv]").forEach(c => c.onchange = () => { if(c.checked) document.querySelectorAll("[data-lv]").forEach(o => { if(o!==c) o.checked = false; }); showLeave(); });
   showLeave();
@@ -1657,7 +1768,7 @@ function editHours(h){
       const h = Number($("#hLH").value);
       if(!(h > 0 && h <= 24)){ toast("Enter the hours for the day (e.g. " + dayHours() + ")."); return; }
       const entry = {id:e.id, date:e.date, worker, leave:lk, hours:Math.round(h*100)/100, start:"", finish:"", lunch:0, rego:"", wip:false,
-                     desc:LEAVE[lk], jobNo:"", customer:"", ioa:false, comment:$("#hCom").value.trim()};
+                     desc:LEAVE[lk], jobNo:"", customer:"", ioa:false, offshore: lk !== "rdo" && $("#hOff").checked, comment:$("#hCom").value.trim()};
       $("#hSave").disabled = true;
       try { await call("saveHours", entry); S.hours = (S.hours||[]).filter(x=>x.id!==entry.id).concat([entry]); render(); closeModal(); toast("Saved"); }
       catch(err){ $("#hSave").disabled=false; writeErr(err); }
@@ -1665,7 +1776,7 @@ function editHours(h){
     }
     const L = readLunch();
     const ne = {date:e.date, worker, start:$("#hS").value, finish:$("#hF").value, lunch:0,
-                rego:$("#hR").value.trim().toUpperCase(), wip:$("#hW").checked, desc:$("#hD").value.trim(), ioa:$("#hIoa").checked, comment:$("#hCom").value.trim(), leave:""};
+                rego:$("#hR").value.trim().toUpperCase(), wip:$("#hW").checked, desc:$("#hD").value.trim(), ioa:$("#hIoa").checked, offshore:$("#hOff").checked, comment:$("#hCom").value.trim(), leave:""};
     if(!ne.start || !ne.finish){ toast("Enter start and finish times."); return; }
     if(!L.none && (!L.start || !L.finish)){ toast("Enter lunch start and finish, or tick No lunch taken."); return; }
     ne.lunch = overlapWith(ne, L);
@@ -1698,10 +1809,18 @@ function knownJobs(){
   return [...m.values()].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,60);
 }
 /* description as printed: what was done + IOA ALLOWANCE + comments, e.g. "Switchboard upgrade – IOA ALLOWANCE – EBA site" */
-function descFull(e, base){ return [base !== undefined ? base : (e.desc||""), e.ioa ? "IOA ALLOWANCE" : "", String(e.comment||"").trim()].filter(Boolean).join(" – "); }
-const extrasHTML = (e, p) => `<label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin:10px 0 0"><input type="checkbox" id="${p}Ioa" style="width:auto" ${e.ioa?"checked":""}> IOA Allowance</label>
+function descFull(e, base){ return [base !== undefined ? base : (e.desc||""), e.offshore && e.leave !== "rdo" ? "OFFSHORE" : "", e.ioa ? "IOA ALLOWANCE" : "", String(e.comment||"").trim()].filter(Boolean).join(" – "); }
+const extrasHTML = (e, p) => `<div class="row" id="${p}Ticks" style="gap:18px;margin:10px 0 0">
+      <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin:0"><input type="checkbox" id="${p}Off" style="width:auto" ${e.offshore?"checked":""}> Offshore</label>
+      <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin:0"><input type="checkbox" id="${p}Ioa" style="width:auto" ${e.ioa?"checked":""}> IOA Allowance</label></div>
     <label>Comments</label><input id="${p}Com" value="${esc(e.comment||"")}" placeholder="e.g. EBA site, etc.">
-    <div class="mute" style="font-size:12px;margin-top:4px">IOA and comments are added to the description on the timesheet.</div>`;
+    <div class="mute" style="font-size:12px;margin-top:4px">Offshore, IOA and comments are added to the description on the timesheet. Offshore days build up leave at the offshore rate.</div>`;
+/* was this person working offshore lately? new entries start with the same tick (handy on a swing) */
+function lastOffshore(worker, date){
+  for(let i = 0; i <= 7; i++){ const d = addDays(date, -i); const w = tsRows(worker, d).filter(r => !r.e.leave);
+    if(w.length) return w.some(r => r.e.offshore); }
+  return false;
+}
 /* new entries start where that person's last job of the day finished; finish defaults to normal knock-off (15:30) */
 const DAY_START = "07:00", DAY_END = "15:30";
 function nextTimes(worker, date){
@@ -1788,7 +1907,7 @@ function viewTimesheet(){
       </table>
       <div class="ft"><span style="width:42%">Timesheet</span><span style="width:30%">Ver. 2</span><span>timsh doc:1</span></div>
     </div></div>
-    ${rows.length?`<h2><span>Entries (tap to edit)</span></h2><div class="card" style="padding:2px 14px">${rows.map(({j,e,free})=>`<div class="list-item" ${free?`data-h="${esc(e.id)}"`:`data-j="${esc(j.id)}"`}><div class="grow">${e.leave?`<b>${esc(LEAVE[e.leave])}</b>${e.comment?`<div class="mute">${esc(e.comment)}</div>`:""}`:`${j.jobNo?`<b>#${esc(j.jobNo)}</b> `:""}${esc(j.customer)}${free?` <span class="pill done">No job card</span>`:""}${e.ioa?` <span class="pill">IOA</span>`:""}<div class="mute">${esc(e.start)}–${esc(e.finish)} ${lunchMinFor(e)?`· lunch ${lunchMinFor(e)}m off`:""}</div>`}</div><div class="num">${hrs(netHrs(e))} h</div></div>`).join("")}</div>`
+    ${rows.length?`<h2><span>Entries (tap to edit)</span></h2><div class="card" style="padding:2px 14px">${rows.map(({j,e,free})=>`<div class="list-item" ${free?`data-h="${esc(e.id)}"`:`data-j="${esc(j.id)}"`}><div class="grow">${e.leave?`<b>${esc(LEAVE[e.leave])}</b>${e.offshore && e.leave!=="rdo"?` <span class="pill">Offshore</span>`:""}${e.comment?`<div class="mute">${esc(e.comment)}</div>`:""}`:`${j.jobNo?`<b>#${esc(j.jobNo)}</b> `:""}${esc(j.customer)}${free?` <span class="pill done">No job card</span>`:""}${e.offshore?` <span class="pill">Offshore</span>`:""}${e.ioa?` <span class="pill">IOA</span>`:""}<div class="mute">${esc(e.start)}–${esc(e.finish)} ${lunchMinFor(e)?`· lunch ${lunchMinFor(e)}m off`:""}</div>`}</div><div class="num">${hrs(netHrs(e))} h</div></div>`).join("")}</div>`
       : `<div class="empty">No hours recorded for ${esc(S.ts.worker||"this person")} on ${fmtD(S.ts.date)}.<br>${tsOnlyMe()?"Tap <b>+ Add hours</b> to put in your hours for each job.":"Hours added on job cards show up here, or tap <b>+ Add hours</b>."}</div>`}`;
   const setD = d => { S.ts.date = d; viewTimesheet(); };
   if($("#tsW")) $("#tsW").onchange = e => { S.ts.worker = e.target.value; viewTimesheet(); };
@@ -2430,6 +2549,14 @@ function viewSettings(keepBase){
       <div><label>IOA paid per</label><select id="sPIoaU"><option value="day" ${s.payIoaUnit!=="hour"?"selected":""}>Day</option><option value="hour" ${s.payIoaUnit==="hour"?"selected":""}>Hour</option></select></div></div>
     <div class="grid2"><div><label>Annual leave loading %</label><input id="sPLoad" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(s.payLoading==null?17.5:s.payLoading)}"></div>
       <div><label>Super %</label><input id="sPSup" type="number" inputmode="decimal" step="0.5" min="0" value="${esc(s.paySuper==null?12:s.paySuper)}"></div></div>
+    <label style="margin-top:14px">Leave a year, in days (Leave tab – builds up per day of service)</label>
+    <div class="row" style="gap:8px"><div style="flex:1"><label>Annual</label><input id="sLvA" type="number" inputmode="decimal" step="1" min="0" value="${esc(s.leaveAlDays==null?20:s.leaveAlDays)}"></div>
+      <div style="flex:1"><label>Sick</label><input id="sLvS" type="number" inputmode="decimal" step="1" min="0" value="${esc(s.leaveSickDays==null?10:s.leaveSickDays)}"></div>
+      <div style="flex:1"><label>RDO</label><input id="sLvR" type="number" inputmode="decimal" step="1" min="0" value="${esc(s.leaveRdoDays==null?13:s.leaveRdoDays)}"></div></div>
+    <div class="mute" style="font-size:12px;margin:6px 0 0">Offshore (days ticked Offshore on a timesheet):</div>
+    <div class="row" style="gap:8px"><div style="flex:1"><label>Annual</label><input id="sOfA" type="number" inputmode="decimal" step="1" min="0" value="${esc(s.offAlDays==null?25:s.offAlDays)}"></div>
+      <div style="flex:1"><label>Sick</label><input id="sOfS" type="number" inputmode="decimal" step="1" min="0" value="${esc(s.offSickDays==null?10:s.offSickDays)}"></div>
+      <div style="flex:1"><label>RDO</label><input id="sOfR" type="number" inputmode="decimal" step="1" min="0" value="${esc(s.offRdoDays==null?13:s.offRdoDays)}"></div></div>
     <label>Week starts on (pay week)</label><select id="sPWk">${["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map((d,i)=>`<option value="${i}" ${Number(s.payWeekStart==null?2:s.payWeekStart)===i?"selected":""}>${d}</option>`).join("")}</select>
     <div class="mute" style="margin-top:6px">Filled in for each person's day – they change it if lunch was different, or tick "No lunch taken".</div>
     <label>Usual supplier</label><input id="sSup" value="${esc(s.supplier||"")}" placeholder="Pre-selected when adding materials">
@@ -2461,7 +2588,7 @@ function collectSettings(){
   const ws=[...document.querySelectorAll("[data-w]")].map(r=>({name:r.querySelector('[data-f=name]').value.trim(), rego:r.querySelector('[data-f=rego]').value.trim().toUpperCase(),
     email:r.querySelector('[data-f=email]').value.trim(), pin:r.querySelector('[data-f=pin]').value.trim(), admin:r.querySelector('[data-f=admin]').checked}));
   const luS = $("#sLuS").value || "12:00", luF = $("#sLuF").value || "12:30";
-  return Object.assign({fcmConfig:S.settings.fcmConfig||"", fcmVapid:S.settings.fcmVapid||"", workersBase:S.wBase||null}, {company:$("#sCo").value.trim(), accessCode:($("#sAc") && $("#sAc").value.trim()) || S.settings.accessCode || "jones1898", lunchStart:luS, lunchFinish:luF, lunch:Math.max(0, (mins(luF)||0)-(mins(luS)||0)), ordinaryHours:Number($("#sOrd").value)||38, otAfter:($("#sOtA").value===""?8:Number($("#sOtA").value)), otT15:($("#sOtB").value===""?2:Number($("#sOtB").value)), payToolHr:Number($("#sPTool").value)||0, payTravelDay:Number($("#sPTrav").value)||0, payIoa:$("#sPIoa").value===""?"":Number($("#sPIoa").value), payIoaUnit:$("#sPIoaU").value, payLoading:Number($("#sPLoad").value)||0, paySuper:Number($("#sPSup").value)||0, payWeekStart:Number($("#sPWk").value), supplier:$("#sSup").value.trim(),
+  return Object.assign({fcmConfig:S.settings.fcmConfig||"", fcmVapid:S.settings.fcmVapid||"", workersBase:S.wBase||null}, {company:$("#sCo").value.trim(), accessCode:($("#sAc") && $("#sAc").value.trim()) || S.settings.accessCode || "jones1898", lunchStart:luS, lunchFinish:luF, lunch:Math.max(0, (mins(luF)||0)-(mins(luS)||0)), ordinaryHours:Number($("#sOrd").value)||38, otAfter:($("#sOtA").value===""?8:Number($("#sOtA").value)), otT15:($("#sOtB").value===""?2:Number($("#sOtB").value)), payToolHr:Number($("#sPTool").value)||0, payTravelDay:Number($("#sPTrav").value)||0, payIoa:$("#sPIoa").value===""?"":Number($("#sPIoa").value), payIoaUnit:$("#sPIoaU").value, payLoading:Number($("#sPLoad").value)||0, paySuper:Number($("#sPSup").value)||0, payWeekStart:Number($("#sPWk").value), leaveAlDays:$("#sLvA").value===""?20:Number($("#sLvA").value), leaveSickDays:$("#sLvS").value===""?10:Number($("#sLvS").value), leaveRdoDays:$("#sLvR").value===""?13:Number($("#sLvR").value), offAlDays:$("#sOfA").value===""?25:Number($("#sOfA").value), offSickDays:$("#sOfS").value===""?10:Number($("#sOfS").value), offRdoDays:$("#sOfR").value===""?13:Number($("#sOfR").value), supplier:$("#sSup").value.trim(),
     adminEmail:$("#sAdm").value.trim(), jobEmail:$("#sJob").value.trim(), fromAlias:$("#sFrom").value.trim(), ccWorker:$("#sCc").checked, showPrices:$("#sPr").checked, tsOnly:$("#sTso").checked, emailQuery: ($("#oQ") && $("#oQ").value.trim()) || S.settings.emailQuery || "", workers:ws}, readReminderSettings());
 }
 
