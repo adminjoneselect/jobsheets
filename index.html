@@ -215,7 +215,7 @@ document.addEventListener("click", e => { const t = e.target; if(t && t.closest 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2400); }
-const APP_VERSION = "2026.12.01.7";   // must match APP_VERSION in Code.gs
+const APP_VERSION = "2026.12.01.9";   // must match APP_VERSION in Code.gs
 const verNum = v => String(v||"0").split(".").map(n=>parseInt(n,10)||0);
 const verCmp = (a,b) => { const x=verNum(a), y=verNum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 /* compare this page with the Google script after each load */
@@ -242,7 +242,7 @@ const lsGet = (k,d) => { try { const v = LS && LS.getItem(k); return v==null ? d
 const lsSet = (k,v) => { try { LS && LS.setItem(k, JSON.stringify(v)); } catch(e){} };
 
 /* ---------- state ---------- */
-const DEFAULT_SETTINGS = {company:"WR & EL Jones Electrical",workers:[],lunch:30,lunchStart:"12:00",lunchFinish:"12:30",ordinaryHours:38,otAfter:8,otT15:2,payToolHr:0.59,payTravelDay:8.69,payIoa:"",payIoaUnit:"day",payLoading:17.5,paySuper:12,payWeekStart:2,leaveAlDays:20,leaveSickDays:10,leaveRdoDays:13,offAlDays:25,offSickDays:10,offRdoDays:13,holidays:"",rdoDates:"",rdoDates2:"",rdoName1:"Group 1",rdoName2:"Group 2",onCallRoster:"",onCallRoster2:"",onCallName2:"Honeywell",phRate:2.5,supplier:"",adminEmail:"timesheets@joneselect.com.au",jobEmail:"",fromAlias:"",ccWorker:true,showPrices:false};
+const DEFAULT_SETTINGS = {company:"WR & EL Jones Electrical",workers:[],lunch:30,lunchStart:"12:00",lunchFinish:"12:30",ordinaryHours:38,otAfter:8,otT15:2,payToolHr:0.59,payTravelDay:8.69,payIoa:"",payIoaUnit:"day",payLoading:17.5,paySuper:12,payWeekStart:2,leaveAlDays:20,leaveSickDays:10,leaveRdoDays:13,offAlDays:25,offSickDays:10,offRdoDays:13,holidays:"",rdoDates:"",rdoDates2:"",rdoName1:"Group 1",rdoName2:"Group 2",onCallRoster:"",onCallRoster2:"",shutdowns:"",holOnCall:"",onCallName2:"Honeywell",phRate:2.5,supplier:"",adminEmail:"timesheets@joneselect.com.au",jobEmail:"",fromAlias:"",ccWorker:true,showPrices:false};
 const S = {
   me: lsGet("me", null), isAdmin:false, ready:{jobs:false,inv:false,set:false},
   jobs:[], hours:[], items:[], settings:clone(DEFAULT_SETTINGS),
@@ -1323,7 +1323,21 @@ const ocWeek = (r, d) => r === 2 ? weekFrom(d, 0) : payPeriod(d)[0];
 const ocKey = r => r === 2 ? "onCallRoster2" : "onCallRoster";
 const ocLabel = r => r === 2 ? (S.settings.onCallName2 || "Honeywell") : "";
 const _oc = {};
+/* company holidays / shutdowns: "18/12/2026 - 04/01/2027 Christmas shutdown" (one range a line) */
+function shutdownList(text){
+  const out = [], d2 = (d, m, y) => y + "-" + String(m).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+  String(text == null ? S.settings.shutdowns || "" : text).split("\n").forEach(line => {
+    const m = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*(?:-|–|to)\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*(.*)$/.exec(line);
+    if(m){ const a = d2(m[1],m[2],m[3]), b = d2(m[4],m[5],m[6]); if(a <= b) out.push({from:a, to:b, name:(m[7]||"").replace(/^[-–:\s]+/,"").trim() || "Company holidays"}); } });
+  return out.sort((a,b)=>a.from.localeCompare(b.from));
+}
+const shutdownOn = d => { const x = shutdownList().find(x => d >= x.from && d <= x.to); return x ? x.name : ""; };
+/* holiday on call, set day by day (wins over the weekly company roster on those days) */
+const holOnCallOn = d => { const x = dayList(S.settings.holOnCall).find(x => x.date === d && x.name); if(!x) return "";
+  return ((S.settings.workers||[]).find(w => w.name.toLowerCase() === x.name.toLowerCase()) || {}).name || x.name; };
+const rosterWeeklyFor = date => rosterFor(date, 0);   // weekly company roster only (no holiday override)
 function rosterFor(date, r){
+  if(r === 0) r = 1; else if((r || 1) === 1){ const h = holOnCallOn(date); if(h) return h; }
   r = r || 1; const t = S.settings[ocKey(r)] || "", c = _oc[r] || (_oc[r] = {t:null, m:{}});
   if(c.t !== t){ const names = (S.settings.workers||[]).map(w => w.name), m = {};
     dayList(t).forEach(x => { const n = names.find(n => n.toLowerCase() === x.name.toLowerCase()) || x.name; if(n) m[ocWeek(r, x.date)] = n; }); c.t = t; c.m = m; }
@@ -1498,14 +1512,16 @@ function calCardHTML(name){
   for(let i = 0; i < lead; i++) cells.push(`<div></div>`);
   for(let dd = 1; dd <= n; dd++){
     const d = m0 + "-" + String(dd).padStart(2,"0"), ph = holidayOn(d), rdo = rdoOn(d, name), lv = mine[d];
-    const bg = ph ? "rgba(200,60,40,.16)" : rdo ? "rgba(31,111,74,.18)" : lv ? "rgba(40,100,200,.14)" : "transparent", oc = rosteredOn(name, d, 1), oc2 = rosteredOn(name, d, 2);
+    const sd = shutdownOn(d), bg = ph ? "rgba(200,60,40,.16)" : rdo ? "rgba(31,111,74,.18)" : lv ? "rgba(40,100,200,.14)" : sd ? "rgba(90,110,130,.16)" : "transparent", oc = rosteredOn(name, d, 1), oc2 = rosteredOn(name, d, 2);
     const wk = [0,6].includes(parseD(d).getDay());
-    cells.push(`<div data-cd="${d}" title="${esc(ph || rdo || (lv ? LEAVE[lv] : ""))}" style="cursor:pointer;text-align:center;padding:7px 0;border-radius:8px;background:${bg};${d===today()?"outline:2px solid var(--acc);":""}${oc||oc2?`box-shadow:${[oc?"inset 0 -4px 0 #e08a00":"", oc2?`inset 0 ${oc?"-8px":"-4px"} 0 #7b4bc4`:""].filter(Boolean).join(",")};`:""}${wk && !ph?"color:var(--mute,#888);":""}font-weight:${ph||rdo||lv?600:400}">${dd}</div>`);
+    cells.push(`<div data-cd="${d}" title="${esc(ph || rdo || (lv ? LEAVE[lv] : "") || sd)}" style="cursor:pointer;text-align:center;padding:7px 0;border-radius:8px;background:${bg};${d===today()?"outline:2px solid var(--acc);":""}${oc||oc2?`box-shadow:${[oc?"inset 0 -4px 0 #e08a00":"", oc2?`inset 0 ${oc?"-8px":"-4px"} 0 #7b4bc4`:""].filter(Boolean).join(",")};`:""}${wk && !ph?"color:var(--mute,#888);":""}font-weight:${ph||rdo||lv?600:400}">${dd}</div>`);
   }
   const t = today(), soon = [];
   dayList(S.settings.holidays).forEach(x => soon.push({date:x.date, what:x.name || "Public holiday", k:"ph"}));
   const g = rdoGroupOf(name);
   (g ? [g] : ["1","2"]).forEach(k => dayList(S.settings[rdoKey(k)]).forEach(x => soon.push({date:x.date, what:x.name || rdoName(k) + " RDO", k:"rdo"})));
+  shutdownList().forEach(x => { if(x.to >= t) soon.push({date: x.from < t ? t : x.from, what: x.name + " (" + fmtDAU(x.from).slice(0,5) + " – " + fmtDAU(x.to).slice(0,5) + ")", k:"sd"}); });
+  dayList(S.settings.holOnCall).forEach(x => { if(x.date >= t && holOnCallOn(x.date) === name) soon.push({date:x.date, what:"You’re on call (holiday roster)", k:"oc"}); });
   [1,2].forEach(r => { for(let i = 0, w = ocWeek(r, t); i < 26; i++, w = addDays(w, 7)) if(rosteredOn(name, w, r)) soon.push({date: w < t ? t : w, what: "You’re on call" + (r === 2 ? " for " + ocLabel(2) : "") + " (to " + dayName(addDays(w, 6)).slice(0,3) + " " + fmtDAU(addDays(w, 6)).slice(0,5) + ")", k: r === 2 ? "oc2" : "oc"}); });
   const up = soon.filter(x => x.date >= t).sort((a,b)=>a.date.localeCompare(b.date)).slice(0, 6);
   const nextRdo = soon.filter(x => x.k === "rdo" && x.date >= t).sort((a,b)=>a.date.localeCompare(b.date))[0];
@@ -1518,10 +1534,47 @@ function calCardHTML(name){
     <div class="row" style="margin-top:8px"><button id="calPrev">‹</button><div class="grow" style="text-align:center;font-weight:600">${esc(monthName)}</div><button id="calNext">›</button></div>
     <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:8px;font-size:14px">
       ${["M","T","W","T","F","S","S"].map(x=>`<div class="mute" style="text-align:center;font-size:12px">${x}</div>`).join("")}${cells.join("")}</div>
-    <div class="mute" style="font-size:12px;margin-top:8px;display:flex;flex-wrap:wrap;gap:2px 12px">${[[dot("rgba(200,60,40,.45)"),"Public holiday"],[dot("rgba(31,111,74,.5)"),g ? esc(rdoName(g)) + " RDO" : "RDO"],[dot("rgba(40,100,200,.4)"),"Your leave"],[dot("#e08a00"),"On call"]].concat(S.settings.onCallRoster2 ? [[dot("#7b4bc4"), esc(ocLabel(2)) + " on call"]] : []).map(([d,l]) => `<span style="white-space:nowrap">${d}${l}</span>`).join("")}</div>
-    ${[1,2].map(r => rosterFor(t, r) ? `<div class="mute" style="font-size:13px;margin-top:6px;color:${r===2?"#6b45b5":"#b26a00"}">${ic("phone",15)} <span style="color:var(--mute)">${r === 2 ? esc(ocLabel(2)) + " on call" : "On call"} this week:</span> <b>${esc(rosterFor(t, r))}</b>${rosterFor(addDays(ocWeek(r, t), 7), r) ? ` · next week: <b>${esc(rosterFor(addDays(ocWeek(r, t), 7), r))}</b>` : ""}</div>` : "").join("")}
-    ${up.length ? `<div style="margin-top:10px;font-size:14px">${up.map(x => `<div class="row" data-cd="${x.date}" style="cursor:pointer;padding:7px 0;border-top:1px solid var(--line);gap:10px">${(([c,bg,i]) => `<div style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;color:${c};background:${bg}">${ic(i,17)}</div>`)(x.k==="ph" ? ["#b23b28","rgba(200,60,40,.13)","hol"] : x.k==="oc" ? ["#b26a00","rgba(224,138,0,.15)","phone"] : x.k==="oc2" ? ["#6b45b5","rgba(123,75,196,.14)","phone"] : ["var(--acc)","var(--acc2)","sun"])}<div class="grow">${esc(x.what)}<div class="mute" style="font-size:12px">${esc(fmtD(x.date))}</div></div><div class="mute" style="font-size:13px">${inDays(x.date)}</div></div>`).join("")}</div>` : ""}
+    <div class="mute" style="font-size:12px;margin-top:8px;display:flex;flex-wrap:wrap;gap:2px 12px">${[[dot("rgba(200,60,40,.45)"),"Public holiday"],[dot("rgba(31,111,74,.5)"),g ? esc(rdoName(g)) + " RDO" : "RDO"],[dot("rgba(40,100,200,.4)"),"Your leave"]].concat(shutdownList().length ? [[dot("rgba(90,110,130,.45)"),"Company holidays"]] : []).concat([[dot("#e08a00"),"On call"]]).concat(S.settings.onCallRoster2 ? [[dot("#7b4bc4"), esc(ocLabel(2)) + " on call"]] : []).map(([d,l]) => `<span style="white-space:nowrap">${d}${l}</span>`).join("")}</div>
+    ${[1,2].map(r => rosterFor(t, r) ? `<div class="mute" style="font-size:13px;margin-top:6px;color:${r===2?"#6b45b5":"#b26a00"}">${ic("phone",15)} <span style="color:var(--mute)">${r === 2 ? esc(ocLabel(2)) + " on call" : "On call"} ${r === 1 && holOnCallOn(t) ? "today" : "this week"}:</span> <b>${esc(rosterFor(t, r))}</b>${rosterFor(addDays(ocWeek(r, t), 7), r) ? ` · next week: <b>${esc(rosterFor(addDays(ocWeek(r, t), 7), r))}</b>` : ""}</div>` : "").join("")}
+    ${up.length ? `<div style="margin-top:10px;font-size:14px">${up.map(x => `<div class="row" data-cd="${x.date}" style="cursor:pointer;padding:7px 0;border-top:1px solid var(--line);gap:10px">${(([c,bg,i]) => `<div style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;color:${c};background:${bg}">${ic(i,17)}</div>`)(x.k==="ph" ? ["#b23b28","rgba(200,60,40,.13)","hol"] : x.k==="oc" ? ["#b26a00","rgba(224,138,0,.15)","phone"] : x.k==="oc2" ? ["#6b45b5","rgba(123,75,196,.14)","phone"] : x.k==="sd" ? ["#4d6273","rgba(90,110,130,.15)","cal"] : ["var(--acc)","var(--acc2)","sun"])}<div class="grow">${esc(x.what)}<div class="mute" style="font-size:12px">${esc(fmtD(x.date))}</div></div><div class="mute" style="font-size:13px">${inDays(x.date)}</div></div>`).join("")}</div>` : ""}
   </div>`;
+}
+/* ---------- Who's on call: the next weeks (and holiday days) for everyone to see; admins tap to change ---------- */
+function whoCardHTML(name){
+  const has2 = !!S.settings.onCallRoster2, r = S.whoR === 2 && has2 ? 2 : 1, t = today(), me = name;
+  const pill = n => n === me ? ` <span class="pill">You</span>` : "";
+  const rows = [];
+  for(let i = 0, w = ocWeek(r, t); i < 12; i++, w = addDays(w, 7)){
+    const end = addDays(w, 6), who = rosterFor(w, r === 1 ? 0 : 2), cur = t >= w && t <= end;
+    const days = r === 1 ? Array.from({length:7}, (_,k) => addDays(w, k)).filter(d => holOnCallOn(d) || shutdownOn(d)) : [];
+    rows.push(`<div style="padding:8px 0;border-top:1px solid var(--line);${cur ? "background:var(--acc2);margin:0 -14px;padding:8px 14px;" : ""}">
+      <div class="row" ${S.isAdmin ? `data-who="${r}|${w}" style="cursor:pointer"` : ""}><div class="grow"><div class="mute" style="font-size:12px">${cur ? "<b style=\"color:var(--acc)\">This week</b> · " : ""}${esc(dayName(w).slice(0,3))} ${esc(fmtDAU(w).slice(0,5))} – ${esc(dayName(end).slice(0,3))} ${esc(fmtDAU(end).slice(0,5))}</div>
+        ${who ? `<b>${esc(who)}</b>${pill(who)}` : `<span class="mute">Not set</span>`}</div>${S.isAdmin ? `<span style="color:var(--mute)">${ic("chev",16)}</span>` : ""}</div>
+      ${days.length ? `<div style="margin:6px 0 0 10px;border-left:2px solid var(--line);padding-left:10px">${days.map(d => { const h = holOnCallOn(d), n = h || who;
+        return `<div class="row" ${S.isAdmin ? `data-who="day|${d}" style="cursor:pointer;padding:3px 0"` : `style="padding:3px 0"`}><div style="width:84px;flex:none;font-size:13px" class="mute">${esc(dayName(d).slice(0,3))} ${esc(fmtDAU(d).slice(0,5))}</div><div class="grow" style="font-size:14px">${n ? esc(n) + pill(n) : `<span class="mute">Not set</span>`}${h ? "" : ` <span class="mute" style="font-size:12px">(weekly)</span>`}${holidayOn(d) ? ` <span style="font-size:11px;color:#b23b28">${esc(holidayOn(d))}</span>` : ""}</div></div>`; }).join("")}</div>` : ""}
+    </div>`);
+  }
+  return `<div class="card" id="whoCard"><div class="row" style="align-items:center;margin-bottom:6px"><div class="grow"><b>Who’s on call</b></div>
+      ${has2 ? `<div class="chips" style="margin:0">${[[1,"Company"],[2,esc(ocLabel(2))]].map(([k,l]) => `<button data-whor="${k}" class="${r===k?"on":""}">${l}</button>`).join("")}</div>` : ""}</div>
+    ${rows.join("")}
+    <div class="mute" style="font-size:12px;margin-top:8px">${S.isAdmin ? "Tap a week or day to change who’s on – it updates for everyone straight away." : "Need to swap a week or a day? Sort it with the other person, then let the office know – they’ll change it here for everyone."}</div></div>`;
+}
+function bindWho(name){
+  const redo = () => { $("#whoCard").outerHTML = whoCardHTML(name); bindWho(name); };
+  document.querySelectorAll("[data-whor]").forEach(b => b.onclick = () => { S.whoR = Number(b.dataset.whor); redo(); });
+  document.querySelectorAll("[data-who]").forEach(el => el.onclick = () => {
+    const [r, d] = el.dataset.who.split("|"), isDay = r === "day", rr = isDay ? 1 : Number(r);
+    const cur = isDay ? holOnCallOn(d) : rosterFor(d, rr === 1 ? 0 : 2), names = (S.settings.workers||[]).map(w => w.name);
+    const what = isDay ? `${dayName(d)} ${fmtDAU(d)}` : `week ${fmtDAU(d).slice(0,5)} – ${fmtDAU(addDays(d, 6)).slice(0,5)}`;
+    openModal(`<h3>${isDay ? "Holiday on call" : rr === 2 ? esc(ocLabel(2)) + " on call" : "On call"}</h3><div class="mute">${esc(what)}</div>
+      <label>Who’s on call</label><select id="whoSel"><option value="">${isDay ? "Weekly roster" + (rosterWeeklyFor(d) ? " (" + esc(rosterWeeklyFor(d)) + ")" : "") : "Nobody (not set)"}</option>${names.map(n => `<option ${n===cur?"selected":""}>${esc(n)}</option>`).join("")}</select>
+      <div class="actions"><button id="mCancel">Cancel</button><button class="pri" id="whoSave">Save</button></div>`);
+    $("#mCancel").onclick = closeModal;
+    $("#whoSave").onclick = async e => { const btn = e.currentTarget, v = $("#whoSel").value;
+      try { const res = await busy(btn, "Saving…", () => call("setOnCallSlot", {r: isDay ? "day" : rr, date: d, name: v}));
+        S.settings[res.key] = res.value; closeModal(); redo(); toast("Updated for everyone"); }
+      catch(err){ writeErr(err); } };
+  });
 }
 function bindCal(name){
   const go = k => { const [y, m] = (S.calMonth || today().slice(0,7)).split("-").map(Number); const d = new Date(y, m-1+k, 1);
@@ -1536,9 +1589,9 @@ function viewLeave(){
   const day = (Number(S.settings.ordinaryHours)||38) / 5;
   const st = leaveStart(name);
   const fmtBal = h => `<div style="white-space:nowrap"><span class="num" style="font-size:21px;font-weight:600">${hrs(Math.round(h*100)/100)}</span><span class="mute" style="font-size:13px"> h</span></div><div class="mute" style="font-size:12px">${(h/day).toFixed(1)} days</div>`;
-  if(!st){ $("#main").innerHTML = calCardHTML(name) + `<div class="card"><b>Set up your leave balances</b>
+  if(!st){ $("#main").innerHTML = calCardHTML(name) + whoCardHTML(name) + `<div class="card"><b>Set up your leave balances</b>
       <p class="mute" style="margin:6px 0 0">Type the balances (in hours) from your <b>latest payslip</b> or the <b>office leave sheet</b>. The app then keeps them up to date from your timesheets. They’re kept on this phone only.</p></div>` + leaveFormHTML(null);
-    bindLeaveForm(name); bindCal(name); return; }
+    bindLeaveForm(name); bindCal(name); bindWho(name); return; }
   const now = leaveCalc(name, today());
   const future = []; (S.hours||[]).forEach(h => { if(h.worker === name && h.leave && h.date > today()) future.push(h.date); });
   const horizon = future.length ? future.sort().pop() : today();
@@ -1547,7 +1600,7 @@ function viewLeave(){
   const tile = (k, l) => `<div style="flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;background:var(--bg)"><div style="font-size:12px;font-weight:600;margin-bottom:4px">${l}</div>${fmtBal(now.bal[k])}</div>`;
   const tiles = keys => `<div class="row" style="gap:8px;align-items:stretch">${keys.map(([k,l]) => tile(k,l)).join("")}${keys.length === 2 ? `<div style="flex:1"></div>` : ""}</div>`;
   const showOff = now.offDays > 0 || all.offDays > 0 || OFF_KEYS.some(([k]) => Math.abs(Number(st[k])||0) > 0.004 || Math.abs(all.bal[k]) > 0.004);
-  $("#main").innerHTML = calCardHTML(name) + `
+  $("#main").innerHTML = calCardHTML(name) + whoCardHTML(name) + `
     <div class="card"><div class="mute" style="margin-bottom:6px">Your balances today (${esc(fmtD(today()))})</div>
       ${tiles(LEAVE_KEYS)}
       ${showOff ? `<div class="mute" style="font-size:12px;margin:10px 0 6px">Offshore</div>${tiles(OFF_KEYS)}` : `<div class="mute" style="font-size:12px;margin-top:8px">Offshore annual and sick leave show here once you have some.</div>`}
@@ -1567,7 +1620,7 @@ function viewLeave(){
       <div class="actions"><button id="lvEdit">Update balances</button></div></div>`;
   document.querySelectorAll("[data-ld]").forEach(tr => tr.onclick = () => { S.view = "timesheet"; S.ts.mode = "day"; S.ts.worker = name; S.ts.date = tr.dataset.ld; render(true); window.scrollTo(0,0); });
   $("#lvEdit").onclick = () => { openModal(`<h3>Update balances</h3>` + leaveFormHTML(st, true)); bindLeaveForm(name, true); };
-  bindCal(name);
+  bindCal(name); bindWho(name);
 }
 function leaveFormHTML(st, inModal){
   const v = k => st && st[k] != null ? esc(st[k]) : "";
@@ -2138,7 +2191,7 @@ function viewTimesheet(){
       ${canSend?pdfButtons("ts")+`<div class="mute" style="margin-top:6px;font-size:12px">Goes to ${esc(S.settings.adminEmail||"(set in Settings)")}</div>`:""}
     </div>
     <div class="card">
-      <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin-top:0"><input type="checkbox" id="tsOC" style="width:auto" ${rosteredOn(S.ts.worker, S.ts.date, 1) || (S.onCall||[]).some(o => o.name===S.ts.worker && o.date===S.ts.date)?"checked":""} ${rosteredOn(S.ts.worker, S.ts.date, 1)?"disabled":""}> On call ${esc(dayName(S.ts.date))}${rosteredOn(S.ts.worker, S.ts.date, 1) ? ` <span class="pill">rostered this week</span>` : ""}</label>
+      <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin-top:0"><input type="checkbox" id="tsOC" style="width:auto" ${rosteredOn(S.ts.worker, S.ts.date, 1) || (S.onCall||[]).some(o => o.name===S.ts.worker && o.date===S.ts.date)?"checked":""} ${rosteredOn(S.ts.worker, S.ts.date, 1)?"disabled":""}> On call ${esc(dayName(S.ts.date))}${rosteredOn(S.ts.worker, S.ts.date, 1) ? ` <span class="pill">${holOnCallOn(S.ts.date) ? "holiday roster" : "rostered this week"}</span>` : ""}</label>
         ${rosteredOn(S.ts.worker, S.ts.date, 2) ? strip("oc2", "phone", `<b>${esc(ocLabel(2))} on call</b><div class="sub">Rostered this week</div>`) : ""}
         ${[1,2].map(r => rosterFor(S.ts.date, r) && !rosteredOn(S.ts.worker, S.ts.date, r) ? `<div class="mute" style="font-size:13px;margin-top:6px">${ic("phone",15)} ${r === 2 ? esc(ocLabel(2)) + " on call" : "On call"} this week: <b>${esc(rosterFor(S.ts.date, r))}</b></div>` : "").join("")}
         <div class="row" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><div class="grow">Lunch: <b>${LB ? esc(lunchText(LB)) : `<span class="mute" style="font-weight:400">not entered</span>`}</b></div><button class="ghost" id="tsLunch">${LB?"Change":"Add"}</button></div>
@@ -2179,13 +2232,14 @@ function viewTimesheet(){
 }
 /* public holiday / company RDO note on the day, with one tap to fill it in */
 function dayBannerHTML(name, d, rows){
-  const ph = holidayOn(d), rdo = rdoOn(d, name); if(!ph && !rdo) return "";
+  const ph = holidayOn(d), rdo = rdoOn(d, name), sd = shutdownOn(d), oc = holOnCallOn(d); if(!ph && !rdo && !sd) return "";
   const hasLeave = rows.some(r => r.e.leave), worked = rows.some(r => !r.e.leave);
-  const k = ph ? "ph" : "rdo", what = ph ? "Public holiday – " + ph : rdo;
+  const k = ph ? "ph" : rdo ? "rdo" : "al", what = ph ? "Public holiday – " + ph : rdo ? rdo : sd;
   const wkend = [0,6].includes(parseD(d).getDay());
-  return strip(ph ? "hol" : "rdo", ph ? "hol" : "sun", `<b>${esc(what)}</b>
-    ${hasLeave ? "" : worked ? `<div class="sub">${ph ? `Hours worked today are paid at ×${Number(S.settings.phRate)||2.5} in the pay estimate.` : "You’ve put in work hours on the RDO day."}</div>`
-      : wkend ? "" : `<div style="margin-top:8px"><button class="pri" data-fill="${k}">Fill in as ${ph ? "public holiday" : "RDO"} (${hrs(dayHours())} h)</button></div>`}`);
+  const ocTxt = sd && oc ? `<div class="sub">On call today: <b>${esc(oc)}</b></div>` : "";
+  return strip(ph ? "hol" : rdo ? "rdo" : "info", ph ? "hol" : rdo ? "sun" : "cal", `<b>${esc(what)}</b>${ph && sd ? `<div class="sub">${esc(sd)}</div>` : ""}${ocTxt}
+    ${hasLeave ? "" : worked ? `<div class="sub">${ph ? `Hours worked today are paid at ×${Number(S.settings.phRate)||2.5} in the pay estimate.` : rdo ? "You’ve put in work hours on the RDO day." : "You’ve put in work hours during the shutdown."}</div>`
+      : wkend ? "" : `<div style="margin-top:8px"><button class="pri" data-fill="${k}">Fill in as ${ph ? "public holiday" : rdo ? "RDO" : "annual leave"} (${hrs(dayHours())} h)</button></div>`}`);
 }
 async function fillDayOff(btn, worker, date, k){
   const entry = {id:uid(), date, worker, leave:k, hours:dayHours(), start:"", finish:"", lunch:0, rego:"", wip:false, desc:LEAVE[k], jobNo:"", customer:"", ioa:false, offshore:false, comment:""};
@@ -2854,8 +2908,8 @@ function settingSections(){
   return [
     {k:"tickets", t:"Tickets & licences", i:"card", sub: tk ? `${tk} expiring within 30 days` : `${(S.tickets||[]).length} on file`},
     {k:"workers", t:"Workers", i:"users", sub:`${n} people · PINs, emails, RDO groups`},
-    {k:"oncall", t:"On-call rosters", i:"phone", sub: r1 || r2 ? `Company ${r1} weeks · ${esc(ocLabel(2))} ${r2} weeks` : "Not set up yet"},
-    {k:"rdo", t:"RDOs & public holidays", i:"sun", sub:`${esc(rdoName("1"))} ${dayList(s.rdoDates).length} · ${esc(rdoName("2"))} ${dayList(s.rdoDates2).length} · ${dayList(s.holidays).length} holidays`},
+    {k:"oncall", t:"On-call rosters", i:"phone", sub: r1 || r2 || dayList(s.holOnCall).length ? `Company ${r1} weeks · ${esc(ocLabel(2))} ${r2} weeks${dayList(s.holOnCall).length ? ` · holiday ${dayList(s.holOnCall).length} days` : ""}` : "Not set up yet"},
+    {k:"rdo", t:"RDOs, holidays & shutdowns", i:"sun", sub:`${shutdownList(s.shutdowns).length ? esc(shutdownList(s.shutdowns)[0].name) + " · " : ""}${esc(rdoName("1"))} ${dayList(s.rdoDates).length} · ${esc(rdoName("2"))} ${dayList(s.rdoDates2).length} · ${dayList(s.holidays).length} holidays`},
     {k:"pay", t:"Pay & leave", i:"dollar", sub:`${s.ordinaryHours||38} h week · overtime after ${s.otAfter==null?8:s.otAfter} h · allowances`},
     {k:"reminders", t:"Reminders & notifications", i:"bell", sub: s.reminderOn ? `Timesheet reminder at ${esc(s.reminderTime||"17:00")}` : "Timesheet reminders off"},
     {k:"company", t:"Company & email", i:"building", sub: esc(s.adminEmail || "Where timesheets go")}
@@ -2955,6 +3009,12 @@ function viewSettings(keepBase){
     </div></section>
     <section data-sec="rdo">
     <div class="card">
+      <label style="margin-top:0">Company holidays / shutdowns</label>
+      <textarea id="sShut" rows="3" placeholder="18/12/2026 - 04/01/2027 Christmas shutdown">${esc(shutdownList(s.shutdowns).map(x => fmtDAU(x.from) + " - " + fmtDAU(x.to) + " " + x.name).join("\n"))}</textarea>
+      <div class="mute" style="font-size:12px;margin-top:4px">One period a line: first day – last day, then a name. Shown on everyone’s Leave calendar, with a one-tap “Fill in as annual leave” on each work day. No timesheet reminders go out. Set who’s on call each day under <b>On-call rosters → Holiday on call</b>.</div>
+      <div id="sShutChk" class="mute" style="font-size:12px;margin-top:6px"></div>
+    </div>
+    <div class="card">
       ${["1","2"].map(g => `<div class="grid2"><div><label ${g==="1"?'style="margin-top:0"':""}>RDO group ${g} name</label><input id="sRn${g}" value="${esc(rdoName(g))}"></div><div><label ${g==="1"?'style="margin-top:0"':""}>&nbsp;</label><div class="mute" style="padding:9px 0;font-size:13px">${((n) => n + (n === 1 ? " person" : " people"))((s.workers||[]).filter(w => w.rdoGroup === g).length)}</div></div></div>
       <textarea id="sRdo${g==="1"?"":"2"}" rows="4" placeholder="14/12/2026&#10;11/01/2027">${esc(dayList(s[rdoKey(g)]).map(x => fmtDAU(x.date) + (x.name ? " " + x.name : "")).join("\n"))}</textarea>`).join("")}
       <div class="mute" style="font-size:12px;margin-top:4px">One date a line (dd/mm/yyyy), a note after it is optional. Each worker picks their group in Settings → My details (or set it in Workers below). They see their group’s RDOs on the Leave calendar and get a one-tap “Fill in as RDO” on the day, and they get no timesheet reminder that day. ${(s.workers||[]).filter(w => !w.rdoGroup).length} people haven’t picked a group yet.</div>
@@ -2967,6 +3027,12 @@ function viewSettings(keepBase){
     </div>
     </section>
     <section data-sec="oncall">
+    <div class="card"><b>Holiday on call</b> <span class="mute" style="font-size:13px">– day by day</span>
+      <textarea id="sHoc" style="display:none">${esc(dayList(s.holOnCall).map(x => fmtDAU(x.date) + (x.name ? " " + x.name : "")).join("\n"))}</textarea>
+      <div id="sHocRows" style="margin-top:6px"></div>
+      <div class="mute" style="font-size:12px;margin-top:6px">Every day of your company holidays is listed – pick who’s on call each day. On those days they’re on call instead of the weekly company roster, and they get a push the day before. Days left on “Weekly roster” use the normal roster.</div>
+      <div id="sHocChk" class="mute" style="font-size:12px;margin-top:6px"></div>
+    </div>
     ${[1,2].map(r => `<div class="card">
       ${r === 1 ? `<b>Company on call</b> <span class="mute" style="font-size:13px">– pay weeks (${esc(dayName(payPeriod(today())[0]))} to ${esc(dayName(payPeriod(today())[6]))})</span>`
         : `<div class="grid2"><div><label style="margin-top:0">Second roster name</label><input id="sOcN2" value="${esc(ocLabel(2))}"></div><div><label style="margin-top:0">&nbsp;</label><div class="mute" style="padding:9px 0;font-size:13px">Monday – Sunday weeks</div></div></div>`}
@@ -3008,6 +3074,22 @@ function viewSettings(keepBase){
       + (blank ? `<div style="color:var(--warn)">${blank} week${blank===1?"":"s"} with no name</div>` : "")
       + (bad.length ? `<div style="color:var(--warn)">Not understood (use dd/mm/yyyy Name): ${bad.slice(0,3).map(esc).join(", ")}</div>` : ""); };
   [1,2].forEach(r => { $("#sOcr"+(r===1?"":"2")).addEventListener("input", () => ocChk(r)); ocChk(r); });
+  const shutChk = () => { const L = shutdownList($("#sShut").value), bad = $("#sShut").value.split("\n").map(l=>l.trim()).filter(l => l && !shutdownList(l).length);
+    $("#sShutChk").innerHTML = L.map(x => `${esc(x.name)}: ${daysBetween(x.from, x.to) + 1} days`).join(" · ") + (bad.length ? `<div style="color:var(--warn)">Not understood (use dd/mm/yyyy - dd/mm/yyyy Name): ${bad.slice(0,2).map(esc).join(", ")}</div>` : ""); };
+  $("#sShut").addEventListener("input", shutChk); shutChk();
+  const hocChk = () => { const sel = [...document.querySelectorAll("[data-hoc]")], set = sel.filter(x => x.value).length;
+    $("#sHocChk").innerHTML = sel.length ? `${set} of ${sel.length} days have someone picked` : ""; };
+  /* one row per holiday day with a name picker; the hidden box holds the lines that get saved */
+  const hocRows = () => { const have = {}; dayList($("#sHoc").value).forEach(x => have[x.date] = x.name);
+    shutdownList($("#sShut").value).forEach(x => { for(let d = x.from; d <= x.to; d = addDays(d, 1)) if(!(d in have)) have[d] = ""; });
+    const names = (S.settings.workers||[]).map(w => w.name), days = Object.keys(have).sort();
+    $("#sHocRows").innerHTML = days.length ? days.map(d => { const v = (names.find(n => n.toLowerCase() === String(have[d]).toLowerCase()) || have[d] || "");
+      return `<div class="row" style="padding:5px 0;border-top:1px solid var(--line)"><div style="width:96px;flex:none${[0,6].includes(parseD(d).getDay()) ? ";color:var(--mute)" : ""}"><b>${esc(dayName(d).slice(0,3))}</b> ${esc(fmtDAU(d).slice(0,5))}${holidayOn(d) ? `<div style="font-size:11px;color:#b23b28">${esc(holidayOn(d))}</div>` : ""}</div>
+        <select data-hoc="${d}" style="padding:7px 8px"><option value="">Weekly roster${rosterWeeklyFor(d) ? " (" + esc(rosterWeeklyFor(d)) + ")" : ""}</option>${names.concat(v && !names.includes(v) ? [v] : []).map(n => `<option ${n===v?"selected":""}>${esc(n)}</option>`).join("")}</select></div>`; }).join("")
+      : `<div class="mute">Add your company holidays first (Settings → RDOs, holidays &amp; shutdowns).</div>`;
+    const sync = () => { $("#sHoc").value = [...document.querySelectorAll("[data-hoc]")].filter(x => x.value).map(x => fmtDAU(x.dataset.hoc) + " " + x.value).join("\n"); hocChk(); };
+    document.querySelectorAll("[data-hoc]").forEach(x => x.onchange = sync); hocChk(); };
+  $("#sShut").addEventListener("input", hocRows); hocRows();
   document.querySelectorAll("[data-rot]").forEach(b => b.onclick = () => { const r = Number(b.dataset.rot); rotationModal(r, () => ocChk(r)); });
  dayChk(); bindTickets();
   bindOrdersCard(); bindPhoneCard(); bindReminderCard();
@@ -3030,7 +3112,9 @@ function collectSettings(){
     return dayList(box.value).map(x => fmtDAU(ocWeek(r, x.date)) + " " + (((S.settings.workers||[]).find(w => w.name.toLowerCase() === x.name.toLowerCase())||{}).name || x.name)).join("\n"); };
   const dl = id => $("#"+id) ? dayList($("#"+id).value).map(x => fmtDAU(x.date) + (x.name ? " " + x.name : "")).join("\n") : undefined;
   return Object.assign({fcmConfig:S.settings.fcmConfig||"", fcmVapid:S.settings.fcmVapid||"", workersBase:S.wBase||null,
-    holidays: dl("sHol"), rdoDates: dl("sRdo"), rdoDates2: dl("sRdo2"), onCallRoster: ocOut(1), onCallRoster2: ocOut(2), onCallName2: $("#sOcN2") ? ($("#sOcN2").value.trim() || "Honeywell") : undefined, rdoName1: $("#sRn1") ? ($("#sRn1").value.trim() || "Group 1") : undefined, rdoName2: $("#sRn2") ? ($("#sRn2").value.trim() || "Group 2") : undefined, phRate: $("#sPhX") ? (Number($("#sPhX").value)||2.5) : undefined}, {company:$("#sCo").value.trim(), accessCode:($("#sAc") && $("#sAc").value.trim()) || S.settings.accessCode || "jones1898", lunchStart:luS, lunchFinish:luF, lunch:Math.max(0, (mins(luF)||0)-(mins(luS)||0)), ordinaryHours:Number($("#sOrd").value)||38, otAfter:($("#sOtA").value===""?8:Number($("#sOtA").value)), otT15:($("#sOtB").value===""?2:Number($("#sOtB").value)), payToolHr:Number($("#sPTool").value)||0, payTravelDay:Number($("#sPTrav").value)||0, payIoa:$("#sPIoa").value===""?"":Number($("#sPIoa").value), payIoaUnit:$("#sPIoaU").value, payLoading:Number($("#sPLoad").value)||0, paySuper:Number($("#sPSup").value)||0, payWeekStart:Number($("#sPWk").value), leaveAlDays:$("#sLvA").value===""?20:Number($("#sLvA").value), leaveSickDays:$("#sLvS").value===""?10:Number($("#sLvS").value), leaveRdoDays:$("#sLvR").value===""?13:Number($("#sLvR").value), offAlDays:$("#sOfA").value===""?25:Number($("#sOfA").value), offSickDays:$("#sOfS").value===""?10:Number($("#sOfS").value), offRdoDays:$("#sOfR").value===""?13:Number($("#sOfR").value), supplier:$("#sSup").value.trim(),
+    holidays: dl("sHol"), rdoDates: dl("sRdo"), rdoDates2: dl("sRdo2"), onCallRoster: ocOut(1), onCallRoster2: ocOut(2),
+    shutdowns: $("#sShut") ? shutdownList($("#sShut").value).map(x => fmtDAU(x.from) + " - " + fmtDAU(x.to) + " " + x.name).join("\n") : undefined,
+    holOnCall: $("#sHoc") ? dayList($("#sHoc").value).map(x => fmtDAU(x.date) + (x.name ? " " + (((S.settings.workers||[]).find(w => w.name.toLowerCase() === x.name.toLowerCase())||{}).name || x.name) : "")).join("\n") : undefined, onCallName2: $("#sOcN2") ? ($("#sOcN2").value.trim() || "Honeywell") : undefined, rdoName1: $("#sRn1") ? ($("#sRn1").value.trim() || "Group 1") : undefined, rdoName2: $("#sRn2") ? ($("#sRn2").value.trim() || "Group 2") : undefined, phRate: $("#sPhX") ? (Number($("#sPhX").value)||2.5) : undefined}, {company:$("#sCo").value.trim(), accessCode:($("#sAc") && $("#sAc").value.trim()) || S.settings.accessCode || "jones1898", lunchStart:luS, lunchFinish:luF, lunch:Math.max(0, (mins(luF)||0)-(mins(luS)||0)), ordinaryHours:Number($("#sOrd").value)||38, otAfter:($("#sOtA").value===""?8:Number($("#sOtA").value)), otT15:($("#sOtB").value===""?2:Number($("#sOtB").value)), payToolHr:Number($("#sPTool").value)||0, payTravelDay:Number($("#sPTrav").value)||0, payIoa:$("#sPIoa").value===""?"":Number($("#sPIoa").value), payIoaUnit:$("#sPIoaU").value, payLoading:Number($("#sPLoad").value)||0, paySuper:Number($("#sPSup").value)||0, payWeekStart:Number($("#sPWk").value), leaveAlDays:$("#sLvA").value===""?20:Number($("#sLvA").value), leaveSickDays:$("#sLvS").value===""?10:Number($("#sLvS").value), leaveRdoDays:$("#sLvR").value===""?13:Number($("#sLvR").value), offAlDays:$("#sOfA").value===""?25:Number($("#sOfA").value), offSickDays:$("#sOfS").value===""?10:Number($("#sOfS").value), offRdoDays:$("#sOfR").value===""?13:Number($("#sOfR").value), supplier:$("#sSup").value.trim(),
     adminEmail:$("#sAdm").value.trim(), jobEmail:$("#sJob").value.trim(), fromAlias:$("#sFrom").value.trim(), ccWorker:$("#sCc").checked, showPrices:$("#sPr").checked, tsOnly:$("#sTso").checked, showJobs:$("#sShowJobs").checked, emailQuery: ($("#oQ") && $("#oQ").value.trim()) || S.settings.emailQuery || "", workers:ws}, readReminderSettings());
 }
 
