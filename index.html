@@ -215,7 +215,7 @@ document.addEventListener("click", e => { const t = e.target; if(t && t.closest 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2400); }
-const APP_VERSION = "2026.12.01.10";   // must match APP_VERSION in Code.gs
+const APP_VERSION = "2026.12.01.11";   // must match APP_VERSION in Code.gs
 const verNum = v => String(v||"0").split(".").map(n=>parseInt(n,10)||0);
 const verCmp = (a,b) => { const x=verNum(a), y=verNum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 /* compare this page with the Google script after each load */
@@ -1525,8 +1525,20 @@ function calCardHTML(name){
   const g = rdoGroupOf(name);
   (g ? [g] : ["1","2"]).forEach(k => dayList(S.settings[rdoKey(k)]).forEach(x => soon.push({date:x.date, what:x.name || rdoName(k) + " RDO", k:"rdo"})));
   shutdownList().forEach(x => { if(x.to >= t) soon.push({date: x.from < t ? t : x.from, what: x.name + " (" + fmtDAU(x.from).slice(0,5) + " – " + fmtDAU(x.to).slice(0,5) + ")", k:"sd"}); });
-  dayList(S.settings.holOnCall).forEach(x => { if(x.date >= t && holOnCallOn(x.date) === name) soon.push({date:x.date, what:"You’re on call (holiday roster)", k:"oc"}); });
-  [1,2].forEach(r => { for(let i = 0, w = ocWeek(r, t); i < 26; i++, w = addDays(w, 7)) if(rosteredOn(name, w, r)) soon.push({date: w < t ? t : w, what: "You’re on call" + (r === 2 ? " for " + ocLabel(2) : "") + " (to " + dayName(addDays(w, 6)).slice(0,3) + " " + fmtDAU(addDays(w, 6)).slice(0,5) + ")", k: r === 2 ? "oc2" : "oc"}); });
+  /* your on-call: whole weeks from the weekly roster (minus days given to someone else), plus single days given to you */
+  const short = d => dayName(d).slice(0,3) + " " + fmtDAU(d).slice(0,5);
+  [1,2].forEach(r => {
+    const tail = r === 2 ? " for " + ocLabel(2) : "", k = r === 2 ? "oc2" : "oc";
+    for(let i = 0, w = ocWeek(r, t); i < 26; i++, w = addDays(w, 7)){
+      const days = Array.from({length:7}, (_,n) => addDays(w, n)), end = days[6];
+      if(rosterWeeklyFor(w, r) === name){
+        const mine = days.filter(d => rosterFor(d, r) === name), away = days.filter(d => rosterFor(d, r) !== name);
+        if(!mine.length || end < t) continue;
+        const from = mine[0] < t ? t : mine[0];
+        soon.push({date: from, what: "You’re on call" + tail + " (to " + short(end) + ")" + (away.length ? " – except " + away.map(short).join(", ") : ""), k});
+      } else days.filter(d => d >= t && rosterFor(d, r) === name).forEach(d => soon.push({date: d, what: "You’re on call" + tail + " (this day only)", k}));
+    }
+  });
   const up = soon.filter(x => x.date >= t).sort((a,b)=>a.date.localeCompare(b.date)).slice(0, 6);
   const nextRdo = soon.filter(x => x.k === "rdo" && x.date >= t).sort((a,b)=>a.date.localeCompare(b.date))[0];
   const inDays = d => { const k = daysBetween(t, d); return k === 0 ? "today" : k === 1 ? "tomorrow" : "in " + k + " days"; };
