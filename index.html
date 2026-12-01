@@ -215,7 +215,7 @@ document.addEventListener("click", e => { const t = e.target; if(t && t.closest 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2400); }
-const APP_VERSION = "2026.12.01.9";   // must match APP_VERSION in Code.gs
+const APP_VERSION = "2026.12.01.10";   // must match APP_VERSION in Code.gs
 const verNum = v => String(v||"0").split(".").map(n=>parseInt(n,10)||0);
 const verCmp = (a,b) => { const x=verNum(a), y=verNum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 /* compare this page with the Google script after each load */
@@ -242,7 +242,7 @@ const lsGet = (k,d) => { try { const v = LS && LS.getItem(k); return v==null ? d
 const lsSet = (k,v) => { try { LS && LS.setItem(k, JSON.stringify(v)); } catch(e){} };
 
 /* ---------- state ---------- */
-const DEFAULT_SETTINGS = {company:"WR & EL Jones Electrical",workers:[],lunch:30,lunchStart:"12:00",lunchFinish:"12:30",ordinaryHours:38,otAfter:8,otT15:2,payToolHr:0.59,payTravelDay:8.69,payIoa:"",payIoaUnit:"day",payLoading:17.5,paySuper:12,payWeekStart:2,leaveAlDays:20,leaveSickDays:10,leaveRdoDays:13,offAlDays:25,offSickDays:10,offRdoDays:13,holidays:"",rdoDates:"",rdoDates2:"",rdoName1:"Group 1",rdoName2:"Group 2",onCallRoster:"",onCallRoster2:"",shutdowns:"",holOnCall:"",onCallName2:"Honeywell",phRate:2.5,supplier:"",adminEmail:"timesheets@joneselect.com.au",jobEmail:"",fromAlias:"",ccWorker:true,showPrices:false};
+const DEFAULT_SETTINGS = {company:"WR & EL Jones Electrical",workers:[],lunch:30,lunchStart:"12:00",lunchFinish:"12:30",ordinaryHours:38,otAfter:8,otT15:2,payToolHr:0.59,payTravelDay:8.69,payIoa:"",payIoaUnit:"day",payLoading:17.5,paySuper:12,payWeekStart:2,leaveAlDays:20,leaveSickDays:10,leaveRdoDays:13,offAlDays:25,offSickDays:10,offRdoDays:13,holidays:"",rdoDates:"",rdoDates2:"",rdoName1:"Group 1",rdoName2:"Group 2",onCallRoster:"",onCallRoster2:"",shutdowns:"",holOnCall:"",holOnCall2:"",onCallName2:"Honeywell",phRate:2.5,supplier:"",adminEmail:"timesheets@joneselect.com.au",jobEmail:"",fromAlias:"",ccWorker:true,showPrices:false};
 const S = {
   me: lsGet("me", null), isAdmin:false, ready:{jobs:false,inv:false,set:false},
   jobs:[], hours:[], items:[], settings:clone(DEFAULT_SETTINGS),
@@ -1333,11 +1333,12 @@ function shutdownList(text){
 }
 const shutdownOn = d => { const x = shutdownList().find(x => d >= x.from && d <= x.to); return x ? x.name : ""; };
 /* holiday on call, set day by day (wins over the weekly company roster on those days) */
-const holOnCallOn = d => { const x = dayList(S.settings.holOnCall).find(x => x.date === d && x.name); if(!x) return "";
+const holOnCallOn = (d, r) => { const x = dayList(S.settings[r === 2 ? "holOnCall2" : "holOnCall"]).find(x => x.date === d && x.name); if(!x) return "";
   return ((S.settings.workers||[]).find(w => w.name.toLowerCase() === x.name.toLowerCase()) || {}).name || x.name; };
-const rosterWeeklyFor = date => rosterFor(date, 0);   // weekly company roster only (no holiday override)
-function rosterFor(date, r){
-  if(r === 0) r = 1; else if((r || 1) === 1){ const h = holOnCallOn(date); if(h) return h; }
+const rosterWeeklyFor = (date, r) => rosterFor(date, r || 1, true);   // the weekly roster only (no day changes)
+function rosterFor(date, r, weekly){
+  if(r === 0){ r = 1; weekly = true; }
+  if(!weekly){ const h = holOnCallOn(date, r || 1); if(h) return h; }
   r = r || 1; const t = S.settings[ocKey(r)] || "", c = _oc[r] || (_oc[r] = {t:null, m:{}});
   if(c.t !== t){ const names = (S.settings.workers||[]).map(w => w.name), m = {};
     dayList(t).forEach(x => { const n = names.find(n => n.toLowerCase() === x.name.toLowerCase()) || x.name; if(n) m[ocWeek(r, x.date)] = n; }); c.t = t; c.m = m; }
@@ -1504,6 +1505,7 @@ function leaveCalc(name, upto){
   return {st, bal, earned, used, taken, elapsed: n, onDays, offDays, offNow: cat};
 }
 /* ---------- Calendar: public holidays, company RDOs and your own leave ---------- */
+const initials = n => String(n||"").split(/\s+/).filter(Boolean).map(x => x[0].toUpperCase()).slice(0,2).join("");
 function calCardHTML(name){
   const m0 = S.calMonth || today().slice(0,7), [y, m] = m0.split("-").map(Number);
   const first = new Date(y, m-1, 1), lead = (first.getDay()+6)%7, n = new Date(y, m, 0).getDate();
@@ -1514,7 +1516,9 @@ function calCardHTML(name){
     const d = m0 + "-" + String(dd).padStart(2,"0"), ph = holidayOn(d), rdo = rdoOn(d, name), lv = mine[d];
     const sd = shutdownOn(d), bg = ph ? "rgba(200,60,40,.16)" : rdo ? "rgba(31,111,74,.18)" : lv ? "rgba(40,100,200,.14)" : sd ? "rgba(90,110,130,.16)" : "transparent", oc = rosteredOn(name, d, 1), oc2 = rosteredOn(name, d, 2);
     const wk = [0,6].includes(parseD(d).getDay());
-    cells.push(`<div data-cd="${d}" title="${esc(ph || rdo || (lv ? LEAVE[lv] : "") || sd)}" style="cursor:pointer;text-align:center;padding:7px 0;border-radius:8px;background:${bg};${d===today()?"outline:2px solid var(--acc);":""}${oc||oc2?`box-shadow:${[oc?"inset 0 -4px 0 #e08a00":"", oc2?`inset 0 ${oc?"-8px":"-4px"} 0 #7b4bc4`:""].filter(Boolean).join(",")};`:""}${wk && !ph?"color:var(--mute,#888);":""}font-weight:${ph||rdo||lv?600:400}">${dd}</div>`);
+    const w1 = rosterFor(d, 1), w2 = S.settings.onCallRoster2 || S.settings.holOnCall2 ? rosterFor(d, 2) : "";
+    const tag = (n, c) => n ? `<div style="font-size:9.5px;line-height:1.15;font-weight:700;color:${c};letter-spacing:.02em">${esc(initials(n))}</div>` : "";
+    cells.push(`<div data-cd="${d}" title="${esc(ph || rdo || (lv ? LEAVE[lv] : "") || sd)}" style="cursor:pointer;text-align:center;padding:5px 0 4px;min-height:46px;border-radius:8px;background:${bg};${d===today()?"outline:2px solid var(--acc);":""}${oc||oc2?`box-shadow:${[oc?"inset 0 -4px 0 #e08a00":"", oc2?`inset 0 ${oc?"-8px":"-4px"} 0 #7b4bc4`:""].filter(Boolean).join(",")};`:""}${wk && !ph?"color:var(--mute,#888);":""}font-weight:${ph||rdo||lv?600:400}"><div>${dd}</div>${tag(w1, "#b26a00")}${tag(w2, "#6b45b5")}</div>`);
   }
   const t = today(), soon = [];
   dayList(S.settings.holidays).forEach(x => soon.push({date:x.date, what:x.name || "Public holiday", k:"ph"}));
@@ -1539,49 +1543,42 @@ function calCardHTML(name){
     ${up.length ? `<div style="margin-top:10px;font-size:14px">${up.map(x => `<div class="row" data-cd="${x.date}" style="cursor:pointer;padding:7px 0;border-top:1px solid var(--line);gap:10px">${(([c,bg,i]) => `<div style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;color:${c};background:${bg}">${ic(i,17)}</div>`)(x.k==="ph" ? ["#b23b28","rgba(200,60,40,.13)","hol"] : x.k==="oc" ? ["#b26a00","rgba(224,138,0,.15)","phone"] : x.k==="oc2" ? ["#6b45b5","rgba(123,75,196,.14)","phone"] : x.k==="sd" ? ["#4d6273","rgba(90,110,130,.15)","cal"] : ["var(--acc)","var(--acc2)","sun"])}<div class="grow">${esc(x.what)}<div class="mute" style="font-size:12px">${esc(fmtD(x.date))}</div></div><div class="mute" style="font-size:13px">${inDays(x.date)}</div></div>`).join("")}</div>` : ""}
   </div>`;
 }
-/* ---------- Who's on call: the next weeks (and holiday days) for everyone to see; admins tap to change ---------- */
-function whoCardHTML(name){
-  const has2 = !!S.settings.onCallRoster2, r = S.whoR === 2 && has2 ? 2 : 1, t = today(), me = name;
-  const pill = n => n === me ? ` <span class="pill">You</span>` : "";
-  const rows = [];
-  for(let i = 0, w = ocWeek(r, t); i < 12; i++, w = addDays(w, 7)){
-    const end = addDays(w, 6), who = rosterFor(w, r === 1 ? 0 : 2), cur = t >= w && t <= end;
-    const days = r === 1 ? Array.from({length:7}, (_,k) => addDays(w, k)).filter(d => holOnCallOn(d) || shutdownOn(d)) : [];
-    rows.push(`<div style="padding:8px 0;border-top:1px solid var(--line);${cur ? "background:var(--acc2);margin:0 -14px;padding:8px 14px;" : ""}">
-      <div class="row" ${S.isAdmin ? `data-who="${r}|${w}" style="cursor:pointer"` : ""}><div class="grow"><div class="mute" style="font-size:12px">${cur ? "<b style=\"color:var(--acc)\">This week</b> · " : ""}${esc(dayName(w).slice(0,3))} ${esc(fmtDAU(w).slice(0,5))} – ${esc(dayName(end).slice(0,3))} ${esc(fmtDAU(end).slice(0,5))}</div>
-        ${who ? `<b>${esc(who)}</b>${pill(who)}` : `<span class="mute">Not set</span>`}</div>${S.isAdmin ? `<span style="color:var(--mute)">${ic("chev",16)}</span>` : ""}</div>
-      ${days.length ? `<div style="margin:6px 0 0 10px;border-left:2px solid var(--line);padding-left:10px">${days.map(d => { const h = holOnCallOn(d), n = h || who;
-        return `<div class="row" ${S.isAdmin ? `data-who="day|${d}" style="cursor:pointer;padding:3px 0"` : `style="padding:3px 0"`}><div style="width:84px;flex:none;font-size:13px" class="mute">${esc(dayName(d).slice(0,3))} ${esc(fmtDAU(d).slice(0,5))}</div><div class="grow" style="font-size:14px">${n ? esc(n) + pill(n) : `<span class="mute">Not set</span>`}${h ? "" : ` <span class="mute" style="font-size:12px">(weekly)</span>`}${holidayOn(d) ? ` <span style="font-size:11px;color:#b23b28">${esc(holidayOn(d))}</span>` : ""}</div></div>`; }).join("")}</div>` : ""}
-    </div>`);
-  }
-  return `<div class="card" id="whoCard"><div class="row" style="align-items:center;margin-bottom:6px"><div class="grow"><b>Who’s on call</b></div>
-      ${has2 ? `<div class="chips" style="margin:0">${[[1,"Company"],[2,esc(ocLabel(2))]].map(([k,l]) => `<button data-whor="${k}" class="${r===k?"on":""}">${l}</button>`).join("")}</div>` : ""}</div>
-    ${rows.join("")}
-    <div class="mute" style="font-size:12px;margin-top:8px">${S.isAdmin ? "Tap a week or day to change who’s on – it updates for everyone straight away." : "Need to swap a week or a day? Sort it with the other person, then let the office know – they’ll change it here for everyone."}</div></div>`;
+/* tap a calendar day: what's on, who's on call, and (admin) change that day or swap the whole week */
+function daySheet(name, d){
+  const ph = holidayOn(d), rdo = rdoOn(d, name), sd = shutdownOn(d), lv = (S.hours||[]).find(h => h.worker === name && h.date === d && h.leave);
+  const has2 = !!(S.settings.onCallRoster2 || S.settings.holOnCall2);
+  const ocRow = r => { const who = rosterFor(d, r), day = holOnCallOn(d, r), wk = rosterWeeklyFor(d, r), w0 = ocWeek(r, d);
+    return `<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="row"><div style="color:${r===2?"#6b45b5":"#b26a00"}">${ic("phone",18)}</div><div class="grow"><div class="mute" style="font-size:12px">${r === 2 ? esc(ocLabel(2)) + " on call" : "On call"}</div>
+      <b>${who ? esc(who) : `<span class="mute" style="font-weight:400">Nobody set</span>`}</b>${who && who === name ? ` <span class="pill">You</span>` : ""}
+      <div class="mute" style="font-size:12px">${day ? `Changed for this day · week is ${esc(wk || "not set")}` : `Week ${esc(fmtDAU(w0).slice(0,5))} – ${esc(fmtDAU(addDays(w0, 6)).slice(0,5))}`}</div></div></div>
+      ${S.isAdmin ? `<div class="row" style="gap:8px;margin-top:8px"><button data-chg="day|${r}" style="flex:1">Change this day</button><button data-chg="week|${r}" style="flex:1">Swap whole week</button></div>` : ""}</div>`; };
+  const tags = [ph && strip("hol", "hol", `<b>${esc(ph)}</b>`), sd && strip("info", "cal", `<b>${esc(sd)}</b>`), rdo && strip("rdo", "sun", `<b>${esc(rdo)}</b>`), lv && strip("info", "sun", `<b>Your ${esc(LEAVE[lv.leave].toLowerCase())}</b>`)].filter(Boolean).join("");
+  openModal(`<h3>${esc(fmtLong(d))}</h3>${tags}<div style="margin-top:10px">${ocRow(1)}${has2 ? ocRow(2) : ""}</div>
+    ${S.isAdmin ? "" : `<div class="mute" style="font-size:12px;margin-top:6px">Need to swap? Sort it with the other person, then let the office know – they can change it here for everyone.</div>`}
+    <div class="actions"><button id="mCancel">Close</button><button class="pri" id="dsTs">Open timesheet</button></div>`);
+  $("#mCancel").onclick = closeModal;
+  $("#dsTs").onclick = () => { closeModal(); S.view = "timesheet"; S.ts.mode = "day"; S.ts.worker = name; S.ts.date = d; render(true); window.scrollTo(0,0); };
+  document.querySelectorAll("[data-chg]").forEach(b => b.onclick = () => { const [kind, r] = b.dataset.chg.split("|"); changeOnCall(name, d, kind, Number(r)); });
 }
-function bindWho(name){
-  const redo = () => { $("#whoCard").outerHTML = whoCardHTML(name); bindWho(name); };
-  document.querySelectorAll("[data-whor]").forEach(b => b.onclick = () => { S.whoR = Number(b.dataset.whor); redo(); });
-  document.querySelectorAll("[data-who]").forEach(el => el.onclick = () => {
-    const [r, d] = el.dataset.who.split("|"), isDay = r === "day", rr = isDay ? 1 : Number(r);
-    const cur = isDay ? holOnCallOn(d) : rosterFor(d, rr === 1 ? 0 : 2), names = (S.settings.workers||[]).map(w => w.name);
-    const what = isDay ? `${dayName(d)} ${fmtDAU(d)}` : `week ${fmtDAU(d).slice(0,5)} – ${fmtDAU(addDays(d, 6)).slice(0,5)}`;
-    openModal(`<h3>${isDay ? "Holiday on call" : rr === 2 ? esc(ocLabel(2)) + " on call" : "On call"}</h3><div class="mute">${esc(what)}</div>
-      <label>Who’s on call</label><select id="whoSel"><option value="">${isDay ? "Weekly roster" + (rosterWeeklyFor(d) ? " (" + esc(rosterWeeklyFor(d)) + ")" : "") : "Nobody (not set)"}</option>${names.map(n => `<option ${n===cur?"selected":""}>${esc(n)}</option>`).join("")}</select>
-      <div class="actions"><button id="mCancel">Cancel</button><button class="pri" id="whoSave">Save</button></div>`);
-    $("#mCancel").onclick = closeModal;
-    $("#whoSave").onclick = async e => { const btn = e.currentTarget, v = $("#whoSel").value;
-      try { const res = await busy(btn, "Saving…", () => call("setOnCallSlot", {r: isDay ? "day" : rr, date: d, name: v}));
-        S.settings[res.key] = res.value; closeModal(); redo(); toast("Updated for everyone"); }
-      catch(err){ writeErr(err); } };
-  });
+function changeOnCall(name, d, kind, r){
+  const names = (S.settings.workers||[]).map(w => w.name), isDay = kind === "day", w0 = ocWeek(r, d);
+  const cur = isDay ? holOnCallOn(d, r) : rosterWeeklyFor(d, r), lab = r === 2 ? esc(ocLabel(2)) + " on call" : "On call";
+  openModal(`<h3>${lab}</h3><div class="mute">${isDay ? esc(fmtLong(d)) + " only" : "Whole week " + esc(fmtLong(w0)) + " – " + esc(fmtLong(addDays(w0, 6)))}</div>
+    <label>Who’s on call</label><select id="ocSel"><option value="">${isDay ? "Same as the week" + (rosterWeeklyFor(d, r) ? " (" + esc(rosterWeeklyFor(d, r)) + ")" : "") : "Nobody"}</option>${names.map(n => `<option ${n===cur?"selected":""}>${esc(n)}</option>`).join("")}</select>
+    <div class="mute" style="font-size:12px;margin-top:6px">${isDay ? "Only this day changes – the rest of the week stays the same." : "Days already changed one by one in this week keep their own person."} Everyone sees it straight away, and the person gets a push the day before.</div>
+    <div class="actions"><button id="mCancel">Back</button><button class="pri" id="ocSave">Save</button></div>`);
+  $("#mCancel").onclick = () => daySheet(name, d);
+  $("#ocSave").onclick = async e => { const btn = e.currentTarget, v = $("#ocSel").value;
+    try { const res = await busy(btn, "Saving…", () => call("setOnCallSlot", {r: isDay ? (r === 2 ? "day2" : "day") : r, date: d, name: v}));
+      S.settings[res.key] = res.value; toast("Updated for everyone"); daySheet(name, d); if($("#calCard")){ $("#calCard").outerHTML = calCardHTML(name); bindCal(name); } }
+    catch(err){ writeErr(err); } };
 }
 function bindCal(name){
   const go = k => { const [y, m] = (S.calMonth || today().slice(0,7)).split("-").map(Number); const d = new Date(y, m-1+k, 1);
     S.calMonth = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0"); $("#calCard").outerHTML = calCardHTML(name); bindCal(name); };
   $("#calPrev").onclick = () => go(-1); $("#calNext").onclick = () => go(1);
   if($("#calGrp")) $("#calGrp").onclick = () => { S.view = "settings"; S.setSec = S.isAdmin ? "workers" : null; render(true); setTimeout(() => { const el = $("#myGrp"); if(el){ el.scrollIntoView({block:"center"}); el.focus(); } }, 50); };
-  document.querySelectorAll("#calCard [data-cd]").forEach(el => el.onclick = () => { S.view = "timesheet"; S.ts.mode = "day"; S.ts.worker = name; S.ts.date = el.dataset.cd; render(true); window.scrollTo(0,0); });
+  document.querySelectorAll("#calCard [data-cd]").forEach(el => el.onclick = () => daySheet(name, el.dataset.cd));
 }
 function viewLeave(){
   $("#title").textContent = "Leave";
@@ -1589,9 +1586,9 @@ function viewLeave(){
   const day = (Number(S.settings.ordinaryHours)||38) / 5;
   const st = leaveStart(name);
   const fmtBal = h => `<div style="white-space:nowrap"><span class="num" style="font-size:21px;font-weight:600">${hrs(Math.round(h*100)/100)}</span><span class="mute" style="font-size:13px"> h</span></div><div class="mute" style="font-size:12px">${(h/day).toFixed(1)} days</div>`;
-  if(!st){ $("#main").innerHTML = calCardHTML(name) + whoCardHTML(name) + `<div class="card"><b>Set up your leave balances</b>
+  if(!st){ $("#main").innerHTML = calCardHTML(name) + `<div class="card"><b>Set up your leave balances</b>
       <p class="mute" style="margin:6px 0 0">Type the balances (in hours) from your <b>latest payslip</b> or the <b>office leave sheet</b>. The app then keeps them up to date from your timesheets. They’re kept on this phone only.</p></div>` + leaveFormHTML(null);
-    bindLeaveForm(name); bindCal(name); bindWho(name); return; }
+    bindLeaveForm(name); bindCal(name); return; }
   const now = leaveCalc(name, today());
   const future = []; (S.hours||[]).forEach(h => { if(h.worker === name && h.leave && h.date > today()) future.push(h.date); });
   const horizon = future.length ? future.sort().pop() : today();
@@ -1600,7 +1597,7 @@ function viewLeave(){
   const tile = (k, l) => `<div style="flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;background:var(--bg)"><div style="font-size:12px;font-weight:600;margin-bottom:4px">${l}</div>${fmtBal(now.bal[k])}</div>`;
   const tiles = keys => `<div class="row" style="gap:8px;align-items:stretch">${keys.map(([k,l]) => tile(k,l)).join("")}${keys.length === 2 ? `<div style="flex:1"></div>` : ""}</div>`;
   const showOff = now.offDays > 0 || all.offDays > 0 || OFF_KEYS.some(([k]) => Math.abs(Number(st[k])||0) > 0.004 || Math.abs(all.bal[k]) > 0.004);
-  $("#main").innerHTML = calCardHTML(name) + whoCardHTML(name) + `
+  $("#main").innerHTML = calCardHTML(name) + `
     <div class="card"><div class="mute" style="margin-bottom:6px">Your balances today (${esc(fmtD(today()))})</div>
       ${tiles(LEAVE_KEYS)}
       ${showOff ? `<div class="mute" style="font-size:12px;margin:10px 0 6px">Offshore</div>${tiles(OFF_KEYS)}` : `<div class="mute" style="font-size:12px;margin-top:8px">Offshore annual and sick leave show here once you have some.</div>`}
@@ -1620,7 +1617,7 @@ function viewLeave(){
       <div class="actions"><button id="lvEdit">Update balances</button></div></div>`;
   document.querySelectorAll("[data-ld]").forEach(tr => tr.onclick = () => { S.view = "timesheet"; S.ts.mode = "day"; S.ts.worker = name; S.ts.date = tr.dataset.ld; render(true); window.scrollTo(0,0); });
   $("#lvEdit").onclick = () => { openModal(`<h3>Update balances</h3>` + leaveFormHTML(st, true)); bindLeaveForm(name, true); };
-  bindCal(name); bindWho(name);
+  bindCal(name);
 }
 function leaveFormHTML(st, inModal){
   const v = k => st && st[k] != null ? esc(st[k]) : "";
