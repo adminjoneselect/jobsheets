@@ -198,7 +198,8 @@ const ICONS = {
   info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
   doc:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
   chart:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/>',
-  plus:'<path d="M12 5v14M5 12h14"/>'
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  mega:'<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16.5 9a4 4 0 0 1 0 6M19.5 6a8 8 0 0 1 0 12"/>'
 };
 const ic = (n, sz = 18) => `<svg class="ic" viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||""}</svg>`;
 /* one status strip style: kind = ok | warn | bad | info | hol | rdo | oc | oc2 */
@@ -215,7 +216,7 @@ document.addEventListener("click", e => { const t = e.target; if(t && t.closest 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2400); }
-const APP_VERSION = "2026.12.01.11";   // must match APP_VERSION in Code.gs
+const APP_VERSION = "2026.12.04.1";   // must match APP_VERSION in Code.gs
 const verNum = v => String(v||"0").split(".").map(n=>parseInt(n,10)||0);
 const verCmp = (a,b) => { const x=verNum(a), y=verNum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 /* compare this page with the Google script after each load */
@@ -242,7 +243,7 @@ const lsGet = (k,d) => { try { const v = LS && LS.getItem(k); return v==null ? d
 const lsSet = (k,v) => { try { LS && LS.setItem(k, JSON.stringify(v)); } catch(e){} };
 
 /* ---------- state ---------- */
-const DEFAULT_SETTINGS = {company:"WR & EL Jones Electrical",workers:[],lunch:30,lunchStart:"12:00",lunchFinish:"12:30",ordinaryHours:38,otAfter:8,otT15:2,payToolHr:0.59,payTravelDay:8.69,payIoa:"",payIoaUnit:"day",payLoading:17.5,paySuper:12,payWeekStart:2,leaveAlDays:20,leaveSickDays:10,leaveRdoDays:13,offAlDays:25,offSickDays:10,offRdoDays:13,holidays:"",rdoDates:"",rdoDates2:"",rdoName1:"Group 1",rdoName2:"Group 2",onCallRoster:"",onCallRoster2:"",shutdowns:"",holOnCall:"",holOnCall2:"",onCallName2:"Honeywell",phRate:2.5,supplier:"",adminEmail:"timesheets@joneselect.com.au",jobEmail:"",fromAlias:"",ccWorker:true,showPrices:false};
+const DEFAULT_SETTINGS = {company:"WR & EL Jones Electrical",workers:[],lunch:30,lunchStart:"12:00",lunchFinish:"12:30",ordinaryHours:38,otAfter:8,otT15:2,payToolHr:0.59,payTravelDay:8.69,payIoa:"",payIoaUnit:"day",payLoading:17.5,paySuper:12,payWeekStart:2,leaveAlDays:20,leaveSickDays:10,leaveRdoDays:13,offAlDays:25,offSickDays:10,offRdoDays:13,holidays:"",rdoDates:"",rdoDates2:"",rdoName1:"Group 1",rdoName2:"Group 2",onCallRoster:"",onCallRoster2:"",shutdowns:"",holOnCall:"",holOnCall2:"",notice:"",noticeAt:"",noticeBy:"",onCallName2:"Honeywell",phRate:2.5,supplier:"",adminEmail:"timesheets@joneselect.com.au",jobEmail:"",fromAlias:"",ccWorker:true,showPrices:false};
 const S = {
   me: lsGet("me", null), isAdmin:false, ready:{jobs:false,inv:false,set:false},
   jobs:[], hours:[], items:[], settings:clone(DEFAULT_SETTINGS),
@@ -294,11 +295,27 @@ async function loadAll(quiet){
     lsSet("tsOnlyMe", !!(r.settings && r.settings.tsOnly) && !r.isAdmin); lsSet("showJobs", !!(r.settings && r.settings.showJobs));
     checkVersion(r.version);
     S.ready.jobs = S.ready.set = true; banner(""); render();
+    setTimeout(() => { showNotice(S.forceNotice); S.forceNotice = false; }, 500);
   } catch(e){
     if(e.code==="auth"){ signOut(); return; }
     if(!quiet) banner(e.code!=="unavailable" && e.message ? e.message : "Can't reach the sheet – check your connection. Showing what's loaded." + (e.message ? " [" + e.message.replace(/^Couldn't reach the Google Sheet – check your signal\. /,"") + "]" : ""));
     S.ready.jobs = S.ready.set = true; render();
   }
+}
+/* ---------- Notice from the office: pops up once per notice, next time each person opens the app ---------- */
+const noticeId = () => (S.settings.noticeAt || "") + "|" + String(S.settings.notice || "").length;
+function noticeHTML(){
+  const s = S.settings, when = s.noticeAt ? s.noticeAt.split(" ") : [];
+  return `<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px"><div style="width:44px;height:44px;border-radius:12px;background:var(--acc2);color:var(--acc);display:flex;align-items:center;justify-content:center;flex:none">${ic("mega", 22)}</div>
+    <div><h3 style="margin:0">From the office</h3><div class="mute" style="font-size:12.5px">${when[0] ? esc(fmtLong(when[0])) + (when[1] ? " · " + esc(when[1]) : "") : ""}${s.noticeBy ? " · " + esc(s.noticeBy) : ""}</div></div></div>
+    <div style="white-space:pre-wrap;font-size:15.5px;line-height:1.45;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px">${esc(s.notice)}</div>`;
+}
+function showNotice(force){
+  if(!S.settings.notice || !S.me) return;
+  if(!force && lsGet("noticeSeen", "") === noticeId()) return;
+  if(!$("#modal").classList.contains("hidden")){ if(force) closeModal(); else return; }      // never on top of something else
+  openModal(noticeHTML() + `<div class="actions"><button class="pri" id="ntOk" style="min-width:120px">Got it</button></div>`);
+  $("#ntOk").onclick = () => { lsSet("noticeSeen", noticeId()); closeModal(); };
 }
 async function loadInv(){ try { S.items = await call("inventory") || []; } catch(e){ console.error(e); } S.ready.inv = true; render(); }
 let started = false;
@@ -2829,10 +2846,12 @@ function pushSetupDialog(){
 function goFromUrl(){
   const q = new URLSearchParams(location.search);
   if(q.get("go")==="timesheet"){ S.view="timesheet"; S.jobId=null; S.ts.worker = S.me.name; S.ts.date = today(); history.replaceState(null, "", location.pathname); }
+  if(q.get("go")==="notice"){ S.forceNotice = true; history.replaceState(null, "", location.pathname); }
   if(q.get("go")==="tickets"){ S.view="settings"; S.jobId=null; S.goTickets = true; history.replaceState(null, "", location.pathname); }
 }
 if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => {
   if(e.data && e.data.go==="timesheet" && S.me){ S.view="timesheet"; S.jobId=null; S.ts.worker=S.me.name; S.ts.date=today(); render(true); }
+  if(e.data && e.data.go==="notice" && S.me){ showNotice(true); }
   if(e.data && e.data.go==="tickets" && S.me){ S.view="settings"; S.jobId=null; S.goTickets = true; render(true); }
 });
 
@@ -2915,6 +2934,7 @@ function settingSections(){
   const s = S.settings, n = (s.workers||[]).length, tk = (S.tickets||[]).filter(t => tkLeft(t) <= 30).length;
   const r1 = dayList(s.onCallRoster).length, r2 = dayList(s.onCallRoster2).length;
   return [
+    {k:"notice", t:"Notice to everyone", i:"mega", sub: s.notice ? "Posted " + esc(fmtDAU((s.noticeAt||"").slice(0,10))) + " – " + esc(s.notice.replace(/\s+/g," ").slice(0,40)) + (s.notice.length > 40 ? "…" : "") : "Pop-up message when people open the app"},
     {k:"tickets", t:"Tickets & licences", i:"card", sub: tk ? `${tk} expiring within 30 days` : `${(S.tickets||[]).length} on file`},
     {k:"workers", t:"Workers", i:"users", sub:`${n} people · PINs, emails, RDO groups`},
     {k:"oncall", t:"On-call rosters", i:"phone", sub: r1 || r2 || dayList(s.holOnCall).length ? `Company ${r1} weeks · ${esc(ocLabel(2))} ${r2} weeks${dayList(s.holOnCall).length ? ` · holiday ${dayList(s.holOnCall).length} days` : ""}` : "Not set up yet"},
@@ -2924,16 +2944,30 @@ function settingSections(){
     {k:"company", t:"Company & email", i:"building", sub: esc(s.adminEmail || "Where timesheets go")}
   ].concat(noJobs() ? [] : [{k:"orders", t:"Supplier orders", i:"truck", sub:"Import supplier orders onto jobs"}]);
 }
-const SEC_TITLE = k => ({tickets:"Tickets & licences", workers:"Workers", oncall:"On-call rosters", rdo:"RDOs & holidays", pay:"Pay & leave", reminders:"Reminders", company:"Company & email", orders:"Supplier orders"})[k] || "Settings";
+const SEC_TITLE = k => ({notice:"Notice to everyone", tickets:"Tickets & licences", workers:"Workers", oncall:"On-call rosters", rdo:"RDOs & holidays", pay:"Pay & leave", reminders:"Reminders", company:"Company & email", orders:"Supplier orders"})[k] || "Settings";
 function showSec(k){
   S.setSec = k || null;
   document.querySelectorAll("#main section[data-sec]").forEach(x => x.style.display = x.dataset.sec === S.setSec ? "" : "none");
   if($("#setHome")) $("#setHome").style.display = S.setSec ? "none" : "";
   const meCard = $("#main > .card"); if(meCard && $("#setHome")) meCard.style.display = S.setSec ? "none" : "";
-  if($("#setSave")) $("#setSave").style.display = S.setSec && S.setSec !== "tickets" ? "" : "none";
+  if($("#setSave")) $("#setSave").style.display = S.setSec && S.setSec !== "tickets" && S.setSec !== "notice" ? "" : "none";
   $("#title").textContent = S.setSec ? SEC_TITLE(S.setSec) : "Settings";
   $("#backBtn").style.display = S.setSec ? "" : "none"; $("#logo").style.display = S.setSec ? "none" : "";
   window.scrollTo(0, 0);
+}
+function bindNoticeAdmin(){
+  const post = async (btn, text) => {
+    try { const r = await busy(btn, text ? "Posting…" : "Removing…", () => call("postNotice", {text, push: text && $("#ntPush").checked}));
+      Object.assign(S.settings, {notice: r.notice, noticeAt: r.noticeAt, noticeBy: r.noticeBy}); lsSet("noticeSeen", noticeId());
+      viewSettings(); showSec("notice"); toast(text ? "Posted – everyone sees it next time they open the app" + (r.sent ? ` (pushed to ${r.sent} phone${r.sent===1?"":"s"})` : "") : "Notice removed"); }
+    catch(err){ writeErr(err); } };
+  $("#ntPost").onclick = e => { const t = $("#ntText").value.trim(); if(!t){ toast("Type a message first."); return; } post(e.currentTarget, t); };
+  if($("#ntDel")) $("#ntDel").onclick = e => post(e.currentTarget, "");
+  $("#ntPrev").onclick = () => { const t = $("#ntText").value.trim(); if(!t){ toast("Type a message first."); return; }
+    const keep = {notice:S.settings.notice, noticeAt:S.settings.noticeAt, noticeBy:S.settings.noticeBy};
+    Object.assign(S.settings, {notice:t, noticeAt: today() + " " + new Date().toTimeString().slice(0,5), noticeBy:S.me.name});
+    openModal(noticeHTML() + `<div class="mute" style="font-size:12px;margin-top:8px">Preview – this is what everyone will see.</div><div class="actions"><button class="pri" id="ntOk">Close preview</button></div>`);
+    Object.assign(S.settings, keep); $("#ntOk").onclick = closeModal; };
 }
 function bindSections(){
   document.querySelectorAll("[data-go]").forEach(r => r.onclick = () => showSec(r.dataset.go));
@@ -2946,7 +2980,7 @@ function viewSettings(keepBase){
   const me = `<div class="card"><div class="row"><div class="grow">Signed in as <b>${esc(S.me && S.me.name)}</b>${S.isAdmin?` <span class="pill">Admin</span>`:""}</div><button id="sPin" class="ghost">Change PIN</button><button id="sOut">Sign out</button></div></div>`;
   if(!S.isAdmin){
     const mine = (s.workers||[]).find(w => w.name === (S.me && S.me.name)) || {};
-    $("#main").innerHTML = me + `<h2><span>My details</span></h2><div class="card">
+    $("#main").innerHTML = me + (s.notice ? `<div id="ntCard" style="cursor:pointer">${strip("info", "mega", `<b>From the office</b><div class="sub">${esc(s.notice.replace(/\s+/g," ").slice(0,90))}${s.notice.length > 90 ? "…" : ""}</div>`)}</div>` : "") + `<h2><span>My details</span></h2><div class="card">
       <label style="margin-top:0">My work email</label><input id="myEmail" type="email" inputmode="email" autocapitalize="off" autocomplete="email" value="${esc(mine.email||"")}" placeholder="e.g. name@joneselect.com.au">
       <div class="mute" style="font-size:12px;margin-top:4px">You get a copy of each timesheet you email, and the office’s replies come here.</div>
       <label>My van rego</label><input id="myRego" value="${esc(mine.rego||"")}" style="text-transform:uppercase" autocapitalize="characters" placeholder="e.g. 2DB9KV">
@@ -2957,6 +2991,7 @@ function viewSettings(keepBase){
       <div id="tkWrap">${ticketsCardHTML()}</div>
       <div class="card"><div class="mute">Timesheets are emailed to</div><div><b>${esc(s.adminEmail||"(not set)")}</b></div><p class="mute">Only an admin can change other settings, workers and PINs.</p></div>` + verLine() + phoneCardHTML();
     $("#sOut").onclick = signOut; $("#sPin").onclick = () => choosePin(false); bindPhoneCard(); bindTickets();
+    if($("#ntCard")) $("#ntCard").onclick = () => showNotice(true);
     $("#mySave").onclick = async e => {
       const email = $("#myEmail").value.trim(), rego = $("#myRego").value.trim().toUpperCase();
       if(email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ toast("That email address doesn't look right."); return; }
@@ -2970,6 +3005,14 @@ function viewSettings(keepBase){
   if(!keepBase) S.wBase = clone(s.workers||[]);   // the Workers list as this page first showed it
   const SECS = settingSections();
   $("#main").innerHTML = me + `<div id="setHome"><div class="card" style="padding:2px 14px">${SECS.map(x => `<div class="setrow" data-go="${x.k}"><div class="tile">${ic(x.i, 19)}</div><div class="grow"><b>${x.t}</b><div class="sub">${x.sub}</div></div>${ic("chev", 18)}</div>`).join("")}</div>${verLine()}</div>
+    <section data-sec="notice"><div class="card">
+      <label style="margin-top:0">Message</label>
+      <textarea id="ntText" rows="6" maxlength="1500" placeholder="e.g. New in the app: your on-call days now show on the Leave calendar. Tap a day to see who's on.">${esc(s.notice||"")}</textarea>
+      <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin-top:10px"><input type="checkbox" id="ntPush" style="width:auto"> Also send it as a push notification now</label>
+      <div class="mute" style="font-size:12px;margin-top:6px">Everyone sees it as a pop-up once, the next time they open the app. Posting a new message replaces the old one and pops up again for everyone.</div>
+      <div class="actions">${s.notice ? `<button class="danger" id="ntDel" style="margin-right:auto">Remove</button>` : ""}<button id="ntPrev">Preview</button><button class="pri" id="ntPost">Post notice</button></div>
+      ${s.notice ? `<div class="mute" style="font-size:12.5px;margin-top:8px">Showing now: posted ${esc(s.noticeAt||"")}${s.noticeBy ? " by " + esc(s.noticeBy) : ""}.</div>` : ""}
+    </div></section>
     <section data-sec="tickets">
     <div id="tkWrap">${ticketsCardHTML()}</div>
     </section>
@@ -3069,7 +3112,7 @@ function viewSettings(keepBase){
     <div ${noJobs() ? 'style="display:none"' : ""}>${ordersCardHTML()}</div>
     </section>
     <div class="savebar" id="setSave"><button class="pri" id="sSave">Save settings</button></div>`;
-  bindSections();
+  bindSections(); bindNoticeAdmin();
   $("#sOut").onclick = signOut; $("#sPin").onclick = () => choosePin(false);
   const dayChk = () => { const bad = ["sRdo","sRdo2","sHol"].flatMap(id => $("#"+id).value.split("\n").map(l=>l.trim()).filter(l => l && !dayList(l).length));
     $("#sDayChk").innerHTML = `${esc($("#sRn1").value||"Group 1")}: ${dayList($("#sRdo").value).length} RDOs · ${esc($("#sRn2").value||"Group 2")}: ${dayList($("#sRdo2").value).length} RDOs · ${dayList($("#sHol").value).length} public holidays` + (bad.length ? `<div style="color:var(--warn)">Not understood (use dd/mm/yyyy): ${bad.slice(0,3).map(esc).join(", ")}</div>` : ""); };
