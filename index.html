@@ -58,6 +58,14 @@ svg.ic{flex:none;vertical-align:-3px}
 .setrow:last-child{border-bottom:0}
 .setrow .tile{width:36px;height:36px;border-radius:10px;background:var(--acc2);color:var(--acc);display:flex;align-items:center;justify-content:center;flex:none}
 .setrow .sub{font-size:12.5px;color:var(--mute)}
+.sbox{display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-bottom:12px;color:var(--mute)}
+.sbox input{border:0;background:transparent;padding:11px 0;width:100%;outline:none;box-shadow:none}
+.prow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.prow:last-of-type{border-bottom:0}
+.pav{width:38px;height:38px;border-radius:50%;background:var(--acc2);color:var(--acc);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}
+.pbtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--acc);flex:none;background:var(--card)}
+.pbtn.call{background:var(--acc);color:#fff;border-color:var(--acc)}
+nav.tabs button{min-width:0}
 .savebar{position:sticky;bottom:76px;background:linear-gradient(transparent,var(--bg) 30%);padding:16px 0 8px;margin-top:6px}
 .savebar button{width:100%;padding:12px}
 main{padding:12px 16px;max-width:900px;margin:0 auto}
@@ -151,6 +159,7 @@ input[data-time]{cursor:pointer;caret-color:transparent;font-variant-numeric:tab
   <button data-v="timesheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Timesheet</button>
   <button data-v="pay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.8 3 2.1 3 .9 3 2.1-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v11"/></svg>Pay</button>
   <button data-v="leave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>Leave</button>
+  <button data-v="phones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Phones</button>
   <button data-v="inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>Products</button>
   <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </nav>
@@ -199,6 +208,8 @@ const ICONS = {
   doc:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
   chart:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
+  msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
   mega:'<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16.5 9a4 4 0 0 1 0 6M19.5 6a8 8 0 0 1 0 12"/>'
 };
 const ic = (n, sz = 18) => `<svg class="ic" viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||""}</svg>`;
@@ -216,7 +227,7 @@ document.addEventListener("click", e => { const t = e.target; if(t && t.closest 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2400); }
-const APP_VERSION = "2026.12.04.1";   // must match APP_VERSION in Code.gs
+const APP_VERSION = "2026.12.07.1";   // must match APP_VERSION in Code.gs
 const verNum = v => String(v||"0").split(".").map(n=>parseInt(n,10)||0);
 const verCmp = (a,b) => { const x=verNum(a), y=verNum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 /* compare this page with the Google script after each load */
@@ -243,7 +254,7 @@ const lsGet = (k,d) => { try { const v = LS && LS.getItem(k); return v==null ? d
 const lsSet = (k,v) => { try { LS && LS.setItem(k, JSON.stringify(v)); } catch(e){} };
 
 /* ---------- state ---------- */
-const DEFAULT_SETTINGS = {company:"WR & EL Jones Electrical",workers:[],lunch:30,lunchStart:"12:00",lunchFinish:"12:30",ordinaryHours:38,otAfter:8,otT15:2,payToolHr:0.59,payTravelDay:8.69,payIoa:"",payIoaUnit:"day",payLoading:17.5,paySuper:12,payWeekStart:2,leaveAlDays:20,leaveSickDays:10,leaveRdoDays:13,offAlDays:25,offSickDays:10,offRdoDays:13,holidays:"",rdoDates:"",rdoDates2:"",rdoName1:"Group 1",rdoName2:"Group 2",onCallRoster:"",onCallRoster2:"",shutdowns:"",holOnCall:"",holOnCall2:"",notice:"",noticeAt:"",noticeBy:"",onCallName2:"Honeywell",phRate:2.5,supplier:"",adminEmail:"timesheets@joneselect.com.au",jobEmail:"",fromAlias:"",ccWorker:true,showPrices:false};
+const DEFAULT_SETTINGS = {company:"WR & EL Jones Electrical",workers:[],lunch:30,lunchStart:"12:00",lunchFinish:"12:30",ordinaryHours:38,otAfter:8,otT15:2,payToolHr:0.59,payTravelDay:8.69,payIoa:"",payIoaUnit:"day",payLoading:17.5,paySuper:12,payWeekStart:2,leaveAlDays:20,leaveSickDays:10,leaveRdoDays:13,offAlDays:25,offSickDays:10,offRdoDays:13,holidays:"",rdoDates:"",rdoDates2:"",rdoName1:"Group 1",rdoName2:"Group 2",onCallRoster:"",onCallRoster2:"",shutdowns:"",holOnCall:"",holOnCall2:"",notice:"",noticeAt:"",noticeBy:"",contacts:"",onCallName2:"Honeywell",phRate:2.5,supplier:"",adminEmail:"timesheets@joneselect.com.au",jobEmail:"",fromAlias:"",ccWorker:true,showPrices:false};
 const S = {
   me: lsGet("me", null), isAdmin:false, ready:{jobs:false,inv:false,set:false},
   jobs:[], hours:[], items:[], settings:clone(DEFAULT_SETTINGS),
@@ -491,12 +502,13 @@ function render(force){
   $("#backBtn").style.display = S.jobId ? "" : "none"; $("#logo").style.display = S.jobId ? "none" : "";
   $("#coName").textContent = (S.settings && S.settings.company) || "WR & EL Jones Electrical";
   $("#topAct").innerHTML = "";
-  if(!S.ready.set){ $("#title").textContent = ({timesheet:"Daily timesheet", pay:"Pay estimate", leave:"Leave", settings:"Settings"})[S.view] || "Timesheet"; $("#main").innerHTML = SKELETON; return; }
+  if(!S.ready.set){ $("#title").textContent = ({timesheet:"Daily timesheet", pay:"Pay estimate", leave:"Leave", phones:"Phone list", settings:"Settings"})[S.view] || "Timesheet"; $("#main").innerHTML = SKELETON; return; }
   if(S.view==="jobs") S.jobId ? viewJob() : viewJobs();
   else if(S.view==="timesheet") viewTimesheet();
   else if(S.view==="inventory") viewInventory();
   else if(S.view==="pay") viewPay();
   else if(S.view==="leave") viewLeave();
+  else if(S.view==="phones") viewPhones();
   else viewSettings();
   keep.forEach(k => { const el = $("#"+k.id); if(!el) return; if(el.type==="checkbox") el.checked = k.v; else el.value = k.v; el.dispatchEvent(new Event("input", {bubbles:true})); });
   if(aid && $("#"+aid) && aid!=="sheet"){ const el=$("#"+aid); el.focus(); try{ if(sel!=null) el.setSelectionRange(sel,sel); }catch(e){} }
@@ -1579,7 +1591,7 @@ function daySheet(name, d){
   const ocRow = r => { const who = rosterFor(d, r), day = holOnCallOn(d, r), wk = rosterWeeklyFor(d, r), w0 = ocWeek(r, d);
     return `<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="row"><div style="color:${r===2?"#6b45b5":"#b26a00"}">${ic("phone",18)}</div><div class="grow"><div class="mute" style="font-size:12px">${r === 2 ? esc(ocLabel(2)) + " on call" : "On call"}</div>
       <b>${who ? esc(who) : `<span class="mute" style="font-weight:400">Nobody set</span>`}</b>${who && who === name ? ` <span class="pill">You</span>` : ""}
-      <div class="mute" style="font-size:12px">${day ? `Changed for this day · week is ${esc(wk || "not set")}` : `Week ${esc(fmtDAU(w0).slice(0,5))} – ${esc(fmtDAU(addDays(w0, 6)).slice(0,5))}`}</div></div></div>
+      <div class="mute" style="font-size:12px">${day ? `Changed for this day · week is ${esc(wk || "not set")}` : `Week ${esc(fmtDAU(w0).slice(0,5))} – ${esc(fmtDAU(addDays(w0, 6)).slice(0,5))}`}</div></div>${who ? `<div class="row" style="gap:6px">${callBtns(phoneOf(who))}</div>` : ""}</div>
       ${S.isAdmin ? `<div class="row" style="gap:8px;margin-top:8px"><button data-chg="day|${r}" style="flex:1">Change this day</button><button data-chg="week|${r}" style="flex:1">Swap whole week</button></div>` : ""}</div>`; };
   const tags = [ph && strip("hol", "hol", `<b>${esc(ph)}</b>`), sd && strip("info", "cal", `<b>${esc(sd)}</b>`), rdo && strip("rdo", "sun", `<b>${esc(rdo)}</b>`), lv && strip("info", "sun", `<b>Your ${esc(LEAVE[lv.leave].toLowerCase())}</b>`)].filter(Boolean).join("");
   openModal(`<h3>${esc(fmtLong(d))}</h3>${tags}<div style="margin-top:10px">${ocRow(1)}${has2 ? ocRow(2) : ""}</div>
@@ -1608,6 +1620,34 @@ function bindCal(name){
   $("#calPrev").onclick = () => go(-1); $("#calNext").onclick = () => go(1);
   if($("#calGrp")) $("#calGrp").onclick = () => { S.view = "settings"; S.setSec = S.isAdmin ? "workers" : null; render(true); setTimeout(() => { const el = $("#myGrp"); if(el){ el.scrollIntoView({block:"center"}); el.focus(); } }, 50); };
   document.querySelectorAll("#calCard [data-cd]").forEach(el => el.onclick = () => daySheet(name, el.dataset.cd));
+}
+/* ---------- Phone list: everyone's numbers (from Workers) + shared numbers (Settings → Company), who's on call today ---------- */
+const telHref = n => "tel:" + String(n||"").replace(/[^\d+]/g, "");
+const smsHref = n => "sms:" + String(n||"").replace(/[^\d+]/g, "");
+function sharedContacts(){ return String(S.settings.contacts||"").split("\n").map(l => { const [n, ...rest] = l.split("|"); return {name:(n||"").trim(), phone:rest.join("|").trim()}; }).filter(c => c.name && c.phone); }
+const phoneOf = name => ((S.settings.workers||[]).find(w => w.name === name) || {}).phone || "";
+const callBtns = n => n ? `<a href="${smsHref(n)}" class="pbtn" aria-label="Text">${ic("msg",18)}</a><a href="${telHref(n)}" class="pbtn call" aria-label="Call">${ic("phone",18)}</a>` : "";
+function phoneRow(name, num, sub, extra){
+  return `<div class="prow" data-n="${esc((name + " " + (num||"")).toLowerCase())}"><div class="pav">${esc(initials(name))}</div><div class="grow" style="min-width:0"><b>${esc(name)}</b>${extra||""}<div class="mute" style="font-size:13px">${num ? `<a href="${telHref(num)}" style="color:inherit;text-decoration:none">${esc(num)}</a>` : "No number yet"}${sub ? " · " + sub : ""}</div></div>${callBtns(num)}</div>`;
+}
+function viewPhones(){
+  $("#title").textContent = "Phone list";
+  const t = today(), me = S.me && S.me.name, shared = sharedContacts();
+  const staff = (S.settings.workers||[]).slice().sort((a,b) => a.name.localeCompare(b.name));
+  const oc = [1,2].map(r => ({r, who: rosterFor(t, r)})).filter(x => x.who && (x.r === 1 || S.settings.onCallRoster2 || S.settings.holOnCall2));
+  const missing = staff.filter(w => !w.phone).length, mine = staff.find(w => w.name === me);
+  $("#main").innerHTML = `
+    ${oc.length ? `<div class="card"><div class="mute" style="font-size:12px;margin-bottom:2px">ON CALL TODAY</div>${oc.map(x => phoneRow(x.who, phoneOf(x.who), x.r === 2 ? esc(ocLabel(2)) : "Company", x.who === me ? ` <span class="pill">You</span>` : "")).join("")}</div>` : ""}
+    <div class="sbox">${ic("search",17)}<input id="phQ" type="search" placeholder="Search names or numbers" autocomplete="off"></div>
+    ${shared.length ? `<h2><span>Office &amp; shared</span></h2><div class="card" style="padding:2px 14px">${shared.map(c => phoneRow(c.name, c.phone)).join("")}</div>` : ""}
+    <h2><span>Staff</span></h2><div class="card" style="padding:2px 14px" id="phStaff">${staff.map(w => phoneRow(w.name, w.phone, "", w.name === me ? ` <span class="pill">You</span>` : "")).join("")}
+      <div id="phNone" class="mute" style="display:none;padding:14px 0;text-align:center">Nobody matches that.</div></div>
+    ${mine && !mine.phone ? strip("warn", "phone", `<b>Add your own number</b><div class="sub">Settings → My details, so everyone can reach you.</div>`, 'id="phMine" style="cursor:pointer"') : ""}
+    ${S.isAdmin && missing ? `<div class="mute" style="font-size:12px;margin:10px 4px">${missing} ${missing===1?"person has":"people have"} no number yet. Add them in Settings → Workers, or paste a whole list in Settings → Company &amp; email → Import phone list.</div>` : ""}`;
+  $("#phQ").oninput = () => { const q = $("#phQ").value.trim().toLowerCase(); let shown = 0;
+    document.querySelectorAll(".prow").forEach(r => { const hit = !q || r.dataset.n.includes(q) || r.dataset.n.replace(/\s/g,"").includes(q.replace(/\s/g,"")); r.style.display = hit ? "" : "none"; if(hit && r.closest("#phStaff")) shown++; });
+    $("#phNone").style.display = shown ? "none" : ""; };
+  if($("#phMine")) $("#phMine").onclick = () => { S.view = "settings"; S.setSec = null; render(true); setTimeout(() => { const el = $("#myPhone"); if(el){ el.scrollIntoView({block:"center"}); el.focus(); } }, 50); };
 }
 function viewLeave(){
   $("#title").textContent = "Leave";
@@ -2941,7 +2981,7 @@ function settingSections(){
     {k:"rdo", t:"RDOs, holidays & shutdowns", i:"sun", sub:`${shutdownList(s.shutdowns).length ? esc(shutdownList(s.shutdowns)[0].name) + " · " : ""}${esc(rdoName("1"))} ${dayList(s.rdoDates).length} · ${esc(rdoName("2"))} ${dayList(s.rdoDates2).length} · ${dayList(s.holidays).length} holidays`},
     {k:"pay", t:"Pay & leave", i:"dollar", sub:`${s.ordinaryHours||38} h week · overtime after ${s.otAfter==null?8:s.otAfter} h · allowances`},
     {k:"reminders", t:"Reminders & notifications", i:"bell", sub: s.reminderOn ? `Timesheet reminder at ${esc(s.reminderTime||"17:00")}` : "Timesheet reminders off"},
-    {k:"company", t:"Company & email", i:"building", sub: esc(s.adminEmail || "Where timesheets go")}
+    {k:"company", t:"Company, email & phone list", i:"building", sub: esc(s.adminEmail || "Where timesheets go") + " · " + sharedContacts().length + " shared numbers"}
   ].concat(noJobs() ? [] : [{k:"orders", t:"Supplier orders", i:"truck", sub:"Import supplier orders onto jobs"}]);
 }
 const SEC_TITLE = k => ({notice:"Notice to everyone", tickets:"Tickets & licences", workers:"Workers", oncall:"On-call rosters", rdo:"RDOs & holidays", pay:"Pay & leave", reminders:"Reminders", company:"Company & email", orders:"Supplier orders"})[k] || "Settings";
@@ -2983,6 +3023,8 @@ function viewSettings(keepBase){
     $("#main").innerHTML = me + (s.notice ? `<div id="ntCard" style="cursor:pointer">${strip("info", "mega", `<b>From the office</b><div class="sub">${esc(s.notice.replace(/\s+/g," ").slice(0,90))}${s.notice.length > 90 ? "…" : ""}</div>`)}</div>` : "") + `<h2><span>My details</span></h2><div class="card">
       <label style="margin-top:0">My work email</label><input id="myEmail" type="email" inputmode="email" autocapitalize="off" autocomplete="email" value="${esc(mine.email||"")}" placeholder="e.g. name@joneselect.com.au">
       <div class="mute" style="font-size:12px;margin-top:4px">You get a copy of each timesheet you email, and the office’s replies come here.</div>
+      <label>My mobile</label><input id="myPhone" type="tel" inputmode="tel" autocomplete="tel" value="${esc(mine.phone||"")}" placeholder="e.g. 0400 123 456">
+      <div class="mute" style="font-size:12px;margin-top:4px">Shows on everyone’s Phone list.</div>
       <label>My van rego</label><input id="myRego" value="${esc(mine.rego||"")}" style="text-transform:uppercase" autocapitalize="characters" placeholder="e.g. 2DB9KV">
       <div class="mute" style="font-size:12px;margin-top:4px">Filled in for you each time you add hours.</div>
       <label>My RDO group</label>${rdoSelect("myGrp", mine.rdoGroup)}
@@ -2995,8 +3037,8 @@ function viewSettings(keepBase){
     $("#mySave").onclick = async e => {
       const email = $("#myEmail").value.trim(), rego = $("#myRego").value.trim().toUpperCase();
       if(email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ toast("That email address doesn't look right."); return; }
-      try { const r = await busy(e.currentTarget, "Saving…", () => call("updateMe", {email, rego, rdoGroup: $("#myGrp").value}));
-        const w = (S.settings.workers||[]).find(w => w.name === S.me.name); if(w){ w.email = r.email; w.rego = r.rego; w.rdoGroup = r.rdoGroup || ""; }
+      try { const r = await busy(e.currentTarget, "Saving…", () => call("updateMe", {email, rego, rdoGroup: $("#myGrp").value, phone: $("#myPhone").value}));
+        const w = (S.settings.workers||[]).find(w => w.name === S.me.name); if(w){ w.email = r.email; w.rego = r.rego; w.rdoGroup = r.rdoGroup || ""; w.phone = r.phone || ""; }
         $("#myRego").value = r.rego; toast("Saved"); }
       catch(err){ writeErr(err); }
     };
@@ -3017,6 +3059,12 @@ function viewSettings(keepBase){
     <div id="tkWrap">${ticketsCardHTML()}</div>
     </section>
     <section data-sec="company">
+    <div class="card"><b>Phone list</b>
+      <label>Shared numbers</label>
+      <textarea id="sCon" rows="4" placeholder="After Hours | 0418 171 912&#10;Office | 03 5144 0958">${esc(s.contacts||"")}</textarea>
+      <div class="mute" style="font-size:12px;margin-top:4px">One a line: name | number. These show at the top of everyone’s Phone list. Staff numbers come from Workers (or each person’s My details).</div>
+      <div class="actions"><button id="phImp">Import phone list…</button></div>
+    </div>
         <div class="card">
       <label style="margin-top:0">Send timesheets to</label><input id="sAdm" type="email" value="${esc(s.adminEmail)}">
       <label>Send job sheets to</label><input id="sJob" type="email" value="${esc(s.jobEmail)}" placeholder="Same as timesheets">
@@ -3098,6 +3146,7 @@ function viewSettings(keepBase){
     <div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="mute">${(s.workers||[]).length} people</div><button id="addW">+ Add worker</button></div>
     ${(s.workers||[]).map((w,i)=>`<div class="card" data-w="${i}">
       <div class="grid2"><div><label style="margin-top:0">Name</label><input value="${esc(w.name)}" data-f="name"></div><div><label style="margin-top:0">Vehicle rego</label><input value="${esc(w.rego)}" data-f="rego" style="text-transform:uppercase"></div></div>
+      <label>Mobile</label><input type="tel" inputmode="tel" value="${esc(w.phone||"")}" data-f="phone" placeholder="0400 123 456">
       <div class="grid2"><div><label>Work email</label><input type="email" value="${esc(w.email)}" data-f="email" placeholder="Replies and copies go here"></div><div><label>RDO group</label>${rdoSelect("", w.rdoGroup||"", 'data-f="rdoGroup"')}</div></div>
       <div class="grid2"><div><label>PIN</label><input value="${esc(w.pin)}" data-f="pin" inputmode="numeric"></div>
       <div><label>&nbsp;</label><label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin:0;padding:9px 0"><input type="checkbox" data-f="admin" style="width:auto" ${w.admin?"checked":""}> Admin</label></div></div>
@@ -3113,6 +3162,17 @@ function viewSettings(keepBase){
     </section>
     <div class="savebar" id="setSave"><button class="pri" id="sSave">Save settings</button></div>`;
   bindSections(); bindNoticeAdmin();
+  $("#phImp").onclick = () => {
+    openModal(`<h3>Import phone list</h3><div class="mute" style="font-size:13px">Paste one per line: a name then the number. Staff names fill in their number; anything else (After Hours, Honeywell…) goes on the shared list.</div>
+      <textarea id="phTxt" rows="10" style="margin-top:8px" placeholder="Nick Poulios 0428 314 461&#10;After Hours 0418 171 912"></textarea>
+      <div class="actions"><button id="mCancel">Cancel</button><button class="pri" id="phGo">Import</button></div>`);
+    $("#mCancel").onclick = closeModal;
+    $("#phGo").onclick = async e => { const btn = e.currentTarget, text = $("#phTxt").value; if(!text.trim()){ toast("Paste the list first."); return; }
+      try { const r = await busy(btn, "Importing…", () => call("importPhones", {text}));
+        S.settings.contacts = r.contacts; (r.workers||[]).forEach(x => { const w = (S.settings.workers||[]).find(w => w.name === x.name); if(w) w.phone = x.phone; });
+        closeModal(); await loadAll(true); viewSettings(); showSec("company"); toast(`${r.staff} staff numbers added · ${r.shared} shared`); }
+      catch(err){ writeErr(err); } };
+  };
   $("#sOut").onclick = signOut; $("#sPin").onclick = () => choosePin(false);
   const dayChk = () => { const bad = ["sRdo","sRdo2","sHol"].flatMap(id => $("#"+id).value.split("\n").map(l=>l.trim()).filter(l => l && !dayList(l).length));
     $("#sDayChk").innerHTML = `${esc($("#sRn1").value||"Group 1")}: ${dayList($("#sRdo").value).length} RDOs · ${esc($("#sRn2").value||"Group 2")}: ${dayList($("#sRdo2").value).length} RDOs · ${dayList($("#sHol").value).length} public holidays` + (bad.length ? `<div style="color:var(--warn)">Not understood (use dd/mm/yyyy): ${bad.slice(0,3).map(esc).join(", ")}</div>` : ""); };
@@ -3145,7 +3205,7 @@ function viewSettings(keepBase){
   document.querySelectorAll("[data-rot]").forEach(b => b.onclick = () => { const r = Number(b.dataset.rot); rotationModal(r, () => ocChk(r)); });
  dayChk(); bindTickets();
   bindOrdersCard(); bindPhoneCard(); bindReminderCard();
-  $("#addW").onclick = () => { const st=collectSettings(); st.workers.push({name:"",rego:"",email:"",pin:"",admin:false,rdoGroup:""}); S.settings=st; viewSettings(true); };
+  $("#addW").onclick = () => { const st=collectSettings(); st.workers.push({name:"",rego:"",email:"",pin:"",admin:false,rdoGroup:"",phone:""}); S.settings=st; viewSettings(true); };
   document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ const st=collectSettings(); st.workers.splice(Number(b.dataset.del),1); S.settings=st; viewSettings(true); });
   $("#sSave").onclick = async () => {
     const st = collectSettings(); st.workers = st.workers.filter(w=>w.name);
@@ -3158,13 +3218,13 @@ function viewSettings(keepBase){
 }
 function collectSettings(){
   const ws=[...document.querySelectorAll("[data-w]")].map(r=>({name:r.querySelector('[data-f=name]').value.trim(), rego:r.querySelector('[data-f=rego]').value.trim().toUpperCase(),
-    email:r.querySelector('[data-f=email]').value.trim(), pin:r.querySelector('[data-f=pin]').value.trim(), admin:r.querySelector('[data-f=admin]').checked, rdoGroup:r.querySelector('[data-f=rdoGroup]').value}));
+    email:r.querySelector('[data-f=email]').value.trim(), pin:r.querySelector('[data-f=pin]').value.trim(), admin:r.querySelector('[data-f=admin]').checked, rdoGroup:r.querySelector('[data-f=rdoGroup]').value, phone:r.querySelector('[data-f=phone]').value.trim()}));
   const luS = $("#sLuS").value || "12:00", luF = $("#sLuF").value || "12:30";
   const ocOut = r => { const box = $("#sOcr" + (r===1?"":"2")); if(!box) return undefined;
     return dayList(box.value).map(x => fmtDAU(ocWeek(r, x.date)) + " " + (((S.settings.workers||[]).find(w => w.name.toLowerCase() === x.name.toLowerCase())||{}).name || x.name)).join("\n"); };
   const dl = id => $("#"+id) ? dayList($("#"+id).value).map(x => fmtDAU(x.date) + (x.name ? " " + x.name : "")).join("\n") : undefined;
   return Object.assign({fcmConfig:S.settings.fcmConfig||"", fcmVapid:S.settings.fcmVapid||"", workersBase:S.wBase||null,
-    holidays: dl("sHol"), rdoDates: dl("sRdo"), rdoDates2: dl("sRdo2"), onCallRoster: ocOut(1), onCallRoster2: ocOut(2),
+    contacts: $("#sCon") ? $("#sCon").value.split("\n").map(l => l.trim()).filter(l => l.includes("|")).join("\n") : undefined, holidays: dl("sHol"), rdoDates: dl("sRdo"), rdoDates2: dl("sRdo2"), onCallRoster: ocOut(1), onCallRoster2: ocOut(2),
     shutdowns: $("#sShut") ? shutdownList($("#sShut").value).map(x => fmtDAU(x.from) + " - " + fmtDAU(x.to) + " " + x.name).join("\n") : undefined,
     holOnCall: $("#sHoc") ? dayList($("#sHoc").value).map(x => fmtDAU(x.date) + (x.name ? " " + (((S.settings.workers||[]).find(w => w.name.toLowerCase() === x.name.toLowerCase())||{}).name || x.name) : "")).join("\n") : undefined, onCallName2: $("#sOcN2") ? ($("#sOcN2").value.trim() || "Honeywell") : undefined, rdoName1: $("#sRn1") ? ($("#sRn1").value.trim() || "Group 1") : undefined, rdoName2: $("#sRn2") ? ($("#sRn2").value.trim() || "Group 2") : undefined, phRate: $("#sPhX") ? (Number($("#sPhX").value)||2.5) : undefined}, {company:$("#sCo").value.trim(), accessCode:($("#sAc") && $("#sAc").value.trim()) || S.settings.accessCode || "jones1898", lunchStart:luS, lunchFinish:luF, lunch:Math.max(0, (mins(luF)||0)-(mins(luS)||0)), ordinaryHours:Number($("#sOrd").value)||38, otAfter:($("#sOtA").value===""?8:Number($("#sOtA").value)), otT15:($("#sOtB").value===""?2:Number($("#sOtB").value)), payToolHr:Number($("#sPTool").value)||0, payTravelDay:Number($("#sPTrav").value)||0, payIoa:$("#sPIoa").value===""?"":Number($("#sPIoa").value), payIoaUnit:$("#sPIoaU").value, payLoading:Number($("#sPLoad").value)||0, paySuper:Number($("#sPSup").value)||0, payWeekStart:Number($("#sPWk").value), leaveAlDays:$("#sLvA").value===""?20:Number($("#sLvA").value), leaveSickDays:$("#sLvS").value===""?10:Number($("#sLvS").value), leaveRdoDays:$("#sLvR").value===""?13:Number($("#sLvR").value), offAlDays:$("#sOfA").value===""?25:Number($("#sOfA").value), offSickDays:$("#sOfS").value===""?10:Number($("#sOfS").value), offRdoDays:$("#sOfR").value===""?13:Number($("#sOfR").value), supplier:$("#sSup").value.trim(),
     adminEmail:$("#sAdm").value.trim(), jobEmail:$("#sJob").value.trim(), fromAlias:$("#sFrom").value.trim(), ccWorker:$("#sCc").checked, showPrices:$("#sPr").checked, tsOnly:$("#sTso").checked, showJobs:$("#sShowJobs").checked, emailQuery: ($("#oQ") && $("#oQ").value.trim()) || S.settings.emailQuery || "", workers:ws}, readReminderSettings());
