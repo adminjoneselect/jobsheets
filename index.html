@@ -16,8 +16,10 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <style>
-:root{--bg:#f4f5f2;--card:#fff;--ink:#1d2321;--mute:#6b736f;--line:#dfe2dd;--acc:#1f6f4a;--acc2:#e7f2ec;--warn:#b5481d;--r:12px}
-@media (prefers-color-scheme:dark){:root{--bg:#141716;--card:#1d2120;--ink:#eef1ee;--mute:#9aa39e;--line:#303633;--acc:#4fbf8a;--acc2:#1e3329;--warn:#ef8a5e}}
+:root{--bg:#f4f5f2;--card:#fff;--ink:#1d2321;--mute:#6b736f;--line:#dfe2dd;--acc:#1f6f4a;--acc2:#e7f2ec;--warn:#b5481d;--r:12px;
+  --onacc:#fff;--oc1:var(--oc1);--oc1l:var(--oc1l);--oc2:var(--oc2);--oc2l:var(--oc2l);--phc:var(--phc);--amb:var(--amb);--red:var(--red);--slate:var(--slate);--segbg:#e3e6e1;--segon:#fff;--field:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#121514;--card:#1e2321;--ink:#f1f4f1;--mute:#b0b8b3;--line:#363d3a;--acc:#5fd39b;--acc2:#1f3a2d;--warn:#ff9e74;
+  --onacc:#062014;--oc1:#ffb547;--oc1l:#ffb547;--oc2:#c3a2ff;--oc2l:#a77df0;--phc:#ff8f7a;--amb:#f6c96a;--red:#ff9a8c;--slate:#b8cad8;--segbg:#2a302d;--segon:#46504b;--field:#171b19}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-bottom:76px}
 header.top{position:sticky;top:0;z-index:5;background:#1f6f4a;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
@@ -28,6 +30,30 @@ header.top h1{font-size:18px;margin:0;white-space:nowrap;overflow:hidden;text-ov
 header.top button.ghost{color:#fff;padding:6px 6px 6px 0;font-size:15px}
 header.top #topAct button{color:#fff}
 @media (prefers-color-scheme:dark){header.top{background:#163f2d}}
+/* office (download-only) page */
+body.office{padding-bottom:20px}body.office nav.tabs{display:none!important}body.office main{max-width:1180px}
+.ofbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.ofbar .seg{width:200px}.ofbar .grow{flex:1}
+.ofnav{display:flex;align-items:center;gap:6px}.ofnav button{min-width:40px}.ofnav b{min-width:210px;text-align:center;font-size:15.5px}
+.ofsum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.ofsum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.ofsum b{display:block;font-size:22px}.ofsum span{font-size:12.5px;color:var(--mute)}
+.oftw{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table.oft{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}
+.oft th{font-size:12px;font-weight:650;color:var(--mute);text-align:center;padding:8px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+.oft th.today{color:var(--acc)}
+.oft td{border-bottom:1px solid var(--line);padding:4px;text-align:center;vertical-align:middle}
+.oft td.nm{text-align:left;padding:6px 10px;white-space:nowrap;position:sticky;left:0;background:var(--card);font-weight:600}
+.oft td.nm button{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--ink)}
+.oft td.tot{font-weight:700;white-space:nowrap}
+.oft tr:last-child td{border-bottom:0}
+.ofc{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;min-height:48px;padding:5px 4px;border-radius:9px;line-height:1.2}
+.ofc:hover{background:var(--acc2)}.ofc b{font-size:15.5px}.ofc small{display:block;font-size:11.5px;font-weight:600;margin-top:2px}
+.ofc.none{color:var(--mute);cursor:default}.ofc.none:hover{background:none}
+:root{--ofw:#a8650a}@media (prefers-color-scheme:dark){:root{--ofw:#f6c96a}}
+.ofc .ok{color:var(--acc)}.ofc .warn{color:var(--ofw)}.ofc .lv{color:var(--mute)}
+.ofc{position:relative}.ofc svg.dl{position:absolute;top:5px;right:6px;opacity:.55}
+.oflist .card{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:8px}
+@media(max-width:640px){.ofsum{grid-template-columns:repeat(2,1fr)}.ofnav b{min-width:0;font-size:14px}.ofbar .seg{width:100%}}
 /* icons, status strips, date fields, skeletons */
 svg.ic{flex:none;vertical-align:-3px}
 .strip{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.35;margin-top:10px}
@@ -58,6 +84,34 @@ svg.ic{flex:none;vertical-align:-3px}
 .setrow:last-child{border-bottom:0}
 .setrow .tile{width:36px;height:36px;border-radius:10px;background:var(--acc2);color:var(--acc);display:flex;align-items:center;justify-content:center;flex:none}
 .setrow .sub{font-size:12.5px;color:var(--mute)}
+.nbadge{position:absolute;top:4px;left:calc(50% + 6px);background:#d93a2b;color:#fff;font-size:10.5px;font-weight:700;border-radius:20px;padding:1px 5px;min-width:16px;line-height:1.35}
+.chrow{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.chrow:last-child{border-bottom:0}
+.chrow .grow{min-width:0}
+.chav{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;font-size:14px}
+.cbadge{background:var(--acc);color:var(--onacc);border-radius:20px;font-size:12px;font-weight:700;padding:1px 7px;flex:none}
+.cprev{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bub{max-width:78%;padding:7px 11px;border-radius:16px;font-size:15px;line-height:1.35;margin:2px 0;word-wrap:break-word;overflow-wrap:anywhere;cursor:pointer}
+.bthem{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:5px}
+.bme{background:#1f6f4a;color:#fff;margin-left:auto;border-bottom-right-radius:5px}
+.bub.del{font-style:italic;opacity:.6}
+.bub.pend{opacity:.65}.bub.fail{outline:2px solid var(--warn)}
+.bub img{display:block;max-width:220px;width:100%;border-radius:11px;margin:-2px -6px 4px}
+.cwho{font-size:12px;font-weight:700;margin:8px 0 1px 44px}
+.ctm{font-size:11px;opacity:.65;margin-top:2px;text-align:right}
+.cmrow{display:flex;gap:8px;align-items:flex-end}
+.csav{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex:none}
+.csp{width:34px;flex:none}
+.cday{text-align:center;font-size:12px;color:var(--mute);margin:12px 0 4px;font-weight:600}
+.cbar{position:fixed;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:8px 10px;display:flex;gap:8px;align-items:flex-end;z-index:5}
+.cbar textarea{flex:1;border-radius:20px;padding:9px 14px;resize:none;max-height:120px;min-height:40px;line-height:1.35}
+.ccirc{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;border:0;padding:0;cursor:pointer;background:transparent;color:var(--mute)}
+.ccirc.send{background:var(--acc);color:var(--onacc)}
+body.chatting main{padding-bottom:84px}
+.at{font-weight:700}
+.seg{display:flex;background:var(--segbg);border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;padding:8px 0;border-radius:9px;font-weight:600;color:var(--mute)}
+.seg button.on{background:var(--segon);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .sbox{display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-bottom:12px;color:var(--mute)}
 .sbox input{border:0;background:transparent;padding:11px 0;width:100%;outline:none;box-shadow:none}
 .prow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -81,11 +135,11 @@ nav.tabs button.on{color:var(--acc);font-weight:600}
 .pill.done{background:var(--line);color:var(--mute)}
 .pill.wip{background:#fdeee4;color:var(--warn)}
 button,.btn{font:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;cursor:pointer}
-.btn.pri,button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn.pri,button.pri{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
 button.ghost{background:none;border:0;color:var(--acc);padding:6px 4px;font-weight:600}
 button.danger{color:var(--warn)}
 button:disabled{opacity:.5}
-input,select,textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink)}
+input,select,textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink)}
 textarea{min-height:70px;resize:vertical}
 label{display:block;font-size:12px;color:var(--mute);margin:8px 0 3px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
@@ -155,13 +209,11 @@ input[data-time]{cursor:pointer;caret-color:transparent;font-variant-numeric:tab
 <header class="top"><button id="backBtn" class="ghost" style="display:none">‹ Back</button><div class="logo" id="logo"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg></div><div class="ttl"><div class="co" id="coName">WR &amp; EL Jones Electrical</div><h1 id="title">Timesheet</h1></div><span id="topAct"></span></header>
 <main id="main"><div class="card"><div class="sk" style="height:14px;width:40%"></div><div class="sk" style="height:38px;margin-top:12px"></div><div class="sk" style="height:38px;margin-top:10px"></div></div><div class="card"><div class="sk" style="height:30px;width:30%"></div><div class="sk" style="height:10px;margin-top:12px"></div><div class="sk" style="height:44px;margin-top:14px"></div></div><div class="card"><div class="sk" style="height:14px;width:60%"></div><div class="sk" style="height:14px;width:80%;margin-top:10px"></div></div></main>
 <nav class="tabs" style="display:none">
-  <button data-v="jobs" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Jobs</button>
-  <button data-v="timesheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Timesheet</button>
-  <button data-v="pay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.8 3 2.1 3 .9 3 2.1-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v11"/></svg>Pay</button>
-  <button data-v="leave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>Leave</button>
-  <button data-v="phones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Phones</button>
-  <button data-v="inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>Products</button>
-  <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+  <button data-v="timesheet" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Timesheet</button>
+  <button data-v="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>Calendar</button>
+  <button data-v="team" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>Team<span class="nbadge" id="chatBadge" style="display:none"></span></button>
+  <button data-v="pay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.8 3 2.1 3 .9 3 2.1-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v11"/></svg>Pay &amp; Leave</button>
+  <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Me</button>
 </nav>
 <div id="modal" class="hidden"><div class="sheet" id="sheet"></div></div>
 <div id="toast"></div>
@@ -184,6 +236,7 @@ const addDays = (s,n) => { const d=parseD(s); d.setDate(d.getDate()+n); return d
 const mins = t => { if(!t) return null; const [h,m]=t.split(":").map(Number); return h*60+m; };
 const grossMin = e => { const a=mins(e.start), b=mins(e.finish); if(a==null||b==null) return 0; let x=b-a; if(x<0)x+=1440; return x; };
 const LEAVE = {rdo:"RDO", al:"ANNUAL LEAVE", sick:"SICK LEAVE", ph:"PUBLIC HOLIDAY"};   // leave days: description filled in, hours typed in, no lunch
+const offDayHours = () => Number(S.settings.offDayHours) || 12;   // an offshore leave day is paid as 12 h
 const dayHours = () => Math.round((Number(S.settings.ordinaryHours)||38)/5*100)/100;   // e.g. 38 h week -> 7.6 h day
 const netHrs = e => e.leave ? (Number(e.hours)||0) : Math.max(0, grossMin(e) - lunchMinFor(e)) / 60;   // lunch comes off the job it fell in
 const hrs = n => { const r = Math.round(n*100)/100; return (r % 1 === 0 ? r.toFixed(0) : String(r)); };
@@ -210,6 +263,10 @@ const ICONS = {
   plus:'<path d="M12 5v14M5 12h14"/>',
   msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  cam:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  send:'<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>',
+  pin:'<path d="M12 17v5M5 17h14l-2-4V5H7v8z"/>',
+  dl:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/>',
   mega:'<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16.5 9a4 4 0 0 1 0 6M19.5 6a8 8 0 0 1 0 12"/>'
 };
 const ic = (n, sz = 18) => `<svg class="ic" viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||""}</svg>`;
@@ -227,7 +284,7 @@ document.addEventListener("click", e => { const t = e.target; if(t && t.closest 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2400); }
-const APP_VERSION = "2026.12.07.1";   // must match APP_VERSION in Code.gs
+const APP_VERSION = "2026.12.09.10";   // must match APP_VERSION in Code.gs
 const verNum = v => String(v||"0").split(".").map(n=>parseInt(n,10)||0);
 const verCmp = (a,b) => { const x=verNum(a), y=verNum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 /* compare this page with the Google script after each load */
@@ -254,11 +311,11 @@ const lsGet = (k,d) => { try { const v = LS && LS.getItem(k); return v==null ? d
 const lsSet = (k,v) => { try { LS && LS.setItem(k, JSON.stringify(v)); } catch(e){} };
 
 /* ---------- state ---------- */
-const DEFAULT_SETTINGS = {company:"WR & EL Jones Electrical",workers:[],lunch:30,lunchStart:"12:00",lunchFinish:"12:30",ordinaryHours:38,otAfter:8,otT15:2,payToolHr:0.59,payTravelDay:8.69,payIoa:"",payIoaUnit:"day",payLoading:17.5,paySuper:12,payWeekStart:2,leaveAlDays:20,leaveSickDays:10,leaveRdoDays:13,offAlDays:25,offSickDays:10,offRdoDays:13,holidays:"",rdoDates:"",rdoDates2:"",rdoName1:"Group 1",rdoName2:"Group 2",onCallRoster:"",onCallRoster2:"",shutdowns:"",holOnCall:"",holOnCall2:"",notice:"",noticeAt:"",noticeBy:"",contacts:"",onCallName2:"Honeywell",phRate:2.5,supplier:"",adminEmail:"timesheets@joneselect.com.au",jobEmail:"",fromAlias:"",ccWorker:true,showPrices:false};
+const DEFAULT_SETTINGS = {company:"WR & EL Jones Electrical",workers:[],lunch:30,lunchStart:"12:00",lunchFinish:"12:30",ordinaryHours:38,otAfter:8,otT15:2,payToolHr:0.59,payTravelDay:8.69,payIoa:"",payIoaUnit:"day",payLoading:17.5,paySuper:12,payWeekStart:2,leaveAlDays:20,leaveSickDays:10,leaveRdoDays:13,offAlDays:25,offSickDays:10,offRdoDays:13,holidays:"",rdoDates:"",rdoDates2:"",rdoName1:"Group 1",rdoName2:"Group 2",onCallRoster:"",onCallRoster2:"",shutdowns:"",holOnCall:"",holOnCall2:"",notice:"",noticeAt:"",noticeBy:"",contacts:"",offDayHours:12,offOrdH:8,offAllowHr:1.4,mailVia:"gmail",mailFrom:"",mailFromName:"Jones Timesheets",onCallName2:"Honeywell",phRate:2.5,supplier:"",adminEmail:"timesheets@joneselect.com.au",jobEmail:"",fromAlias:"",ccWorker:true,tsEmailOff:false,showPrices:false};
 const S = {
   me: lsGet("me", null), isAdmin:false, ready:{jobs:false,inv:false,set:false},
   jobs:[], hours:[], items:[], settings:clone(DEFAULT_SETTINGS),
-  view:"jobs", jobId:null, jobQ:"", jobF:"open", invQ:"",
+  view:"timesheet", jobId:null, jobQ:"", jobF:"open", invQ:"",
   ts:{ worker: "", date: today() }
 };
 function writeErr(e){
@@ -300,8 +357,8 @@ function call0(action, payload){
 async function loadAll(quiet){
   try {
     const r = await call("load");
-    S.settings = Object.assign(clone(DEFAULT_SETTINGS), r.settings || {}, {workers: r.workers || []});
-    S.isAdmin = !!r.isAdmin; S.jobs = r.jobs || []; S.hours = r.hours || []; S.onCall = r.onCall || []; S.lunches = r.lunches || []; S.orders = r.orders || null; S.push = r.push || null; S.sent = r.sent || []; S.tickets = r.tickets || [];
+    S.settings = Object.assign(clone(DEFAULT_SETTINGS), r.settings || {}); splitWorkers(r.workers || []); S.isOffice = !!r.isOffice;
+    S.isAdmin = !!r.isAdmin; S.jobs = r.jobs || []; S.hours = r.hours || []; S.onCall = r.onCall || []; S.lunches = r.lunches || []; S.orders = r.orders || null; S.push = r.push || null; S.sent = r.sent || []; S.tickets = r.tickets || []; S.chatMute = r.chatMute || []; S.mailKey = r.mailKey || '';
     if(r.mustChangePin && !$("#pinNew")){ choosePin(true); return; }
     lsSet("tsOnlyMe", !!(r.settings && r.settings.tsOnly) && !r.isAdmin); lsSet("showJobs", !!(r.settings && r.settings.showJobs));
     checkVersion(r.version);
@@ -335,10 +392,13 @@ function startApp(){
   document.querySelector("nav.tabs").style.display = "";
   S.ts.worker = S.me.name;
   goFromUrl();
-  loadAll().then(pushRefresh); loadInv();
+  loadAll().then(() => { if(S.isOffice) return; return pushRefresh().then(() => { chatLoadCache(); chatSync(); }); });
   setInterval(() => { if(document.visibilityState==="visible" && $("#modal").classList.contains("hidden")) loadAll(true); }, 30000);
   document.addEventListener("visibilitychange", () => { if(document.visibilityState==="visible") loadAll(true); });
 }
+/* office (download-only) accounts are kept apart from staff, so they never show up in rosters, chat, phones or pickers */
+function splitWorkers(list){ S.settings.workers = list.filter(w => !w.office); S.officeW = list.filter(w => w.office); }
+const wEdit = () => (S.settings.workers||[]).concat(S.officeW||[]);
 function signOut(){ S.me = null; lsSet("me", null); location.reload(); }
 
 async function showLogin(){
@@ -477,20 +537,23 @@ async function replaceInventory(items, onProg){
 }
 
 /* ---------- render core ---------- */
-document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => { S.view=b.dataset.v; S.jobId=null; S.setSec=null; render(true); window.scrollTo(0,0); });
-$("#backBtn").onclick = () => { if(S.view==="settings" && S.setSec && $("#setHome")){ showSec(null); return; } S.jobId=null; render(true); };
+document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => { if(b.dataset.v === "team" && S.view === "team") S.chatOpen = null; S.view=b.dataset.v; S.jobId=null; S.setSec=null; render(true); window.scrollTo(0,0); });
+$("#backBtn").onclick = () => { if(S.view==="settings" && S.setSec && $("#setHome")){ showSec(null); return; } if(S.view==="team" && S.chatOpen){ S.chatOpen = null; render(true); return; } S.jobId=null; render(true); };
 let lastView = "";
 const TOUCHED = new Set();
 $("#main").addEventListener("input", e => { if(e.target.id) TOUCHED.add(e.target.id); });
 $("#main").addEventListener("change", e => { if(e.target.id) TOUCHED.add(e.target.id); });
 $("#main").addEventListener("click", e => { if(e.target.closest("button")) TOUCHED.clear(); }, true);   // a button (Save etc.) ends the edit
 function render(force){
+  document.body.classList.toggle("office", !!S.isOffice);
+  if(S.isOffice){ if(S.ready.set) viewOffice(); return; }
   const key = S.view + "|" + (S.jobId||"");
   const a = document.activeElement, aid = a && a.id, sel = a && a.selectionStart;
   if(!force && key===lastView && ["jobQ","invQ"].includes(aid)){ // only refresh lists while typing
     if(aid==="jobQ") renderJobList(); else renderInvList(); return;
   }
   if(!force && key===lastView && S.view==="settings") return; // don't wipe unsaved edits
+  if(!force && key===lastView && S.view==="team" && S.chatOpen) return; // chat updates itself
   // Background refreshes (sign-in load, products load, 30 s refresh) must not wipe what someone is typing on the page
   const keep = (!force && key===lastView) ? [...TOUCHED].map(id => { const el = $("#"+id); return el && {id, v: el.type==="checkbox" ? el.checked : el.value}; }).filter(Boolean) : [];
   if(force || key!==lastView) TOUCHED.clear();
@@ -499,16 +562,18 @@ function render(force){
   document.querySelectorAll('nav.tabs button[data-v="jobs"], nav.tabs button[data-v="inventory"]').forEach(b => b.style.display = tsOnlyMe() || noJobs() ? "none" : "");
   lastView = S.view + "|" + (S.jobId||"");
   document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.v===S.view));
-  $("#backBtn").style.display = S.jobId ? "" : "none"; $("#logo").style.display = S.jobId ? "none" : "";
+  const backOn = !!S.jobId || (S.view==="team" && !!S.chatOpen) ;
+  $("#backBtn").style.display = backOn ? "" : "none"; $("#logo").style.display = backOn ? "none" : "";
+  document.body.classList.toggle("chatting", S.view==="team" && !!S.chatOpen && S.teamTab !== "phones");
   $("#coName").textContent = (S.settings && S.settings.company) || "WR & EL Jones Electrical";
   $("#topAct").innerHTML = "";
-  if(!S.ready.set){ $("#title").textContent = ({timesheet:"Daily timesheet", pay:"Pay estimate", leave:"Leave", phones:"Phone list", settings:"Settings"})[S.view] || "Timesheet"; $("#main").innerHTML = SKELETON; return; }
+  if(!S.ready.set){ $("#title").textContent = ({timesheet:"Daily timesheet", calendar:"Calendar", pay:"Pay & leave", leave:"Pay & leave", phones:"Team", team:"Team", settings:"Me"})[S.view] || "Timesheet"; $("#main").innerHTML = SKELETON; return; }
   if(S.view==="jobs") S.jobId ? viewJob() : viewJobs();
   else if(S.view==="timesheet") viewTimesheet();
   else if(S.view==="inventory") viewInventory();
-  else if(S.view==="pay") viewPay();
-  else if(S.view==="leave") viewLeave();
-  else if(S.view==="phones") viewPhones();
+  else if(S.view==="pay" || S.view==="leave") viewMoney();
+  else if(S.view==="calendar") viewCalendar();
+  else if(S.view==="phones" || S.view==="team") viewTeam();
   else viewSettings();
   keep.forEach(k => { const el = $("#"+k.id); if(!el) return; if(el.type==="checkbox") el.checked = k.v; else el.value = k.v; el.dispatchEvent(new Event("input", {bubbles:true})); });
   if(aid && $("#"+aid) && aid!=="sheet"){ const el=$("#"+aid); el.focus(); try{ if(sel!=null) el.setSelectionRange(sel,sel); }catch(e){} }
@@ -957,8 +1022,8 @@ const BRAND_PREFIX = {CLI:"Clipsal", HAG:"Hager", OLX:"Olex", EAT:"Eaton", NHP:"
 const itemKey = it => ((it.s||"") + "|" + (it.c||"")).toUpperCase();
 const showPrices = () => !!S.settings.showPrices;
 /* Timesheets-only mode: workers (not admins) just get Timesheet + Settings */
-/* Jobs & Products tabs are off unless an admin turns them back on (Settings → Show Jobs & Products tabs) */
-const noJobs = () => S.ready.set ? !S.settings.showJobs : !lsGet("showJobs", false);
+/* Jobs & Products tabs are off unless an admin turns them back on (Me → Show Jobs & Products tabs) */
+const noJobs = () => true;   // Jobs & Products tabs have been removed – this is a timesheet app
 const tsOnlyMe = () => S.ready.set ? (!!S.settings.tsOnly && !S.isAdmin) : !!lsGet("tsOnlyMe", false);   // remembered so the phone opens straight on the timesheet
 function suppliersOf(){ return [...new Set(S.items.map(i=>i.s||"").filter(Boolean))].sort((a,b)=>a.localeCompare(b)); }
 function typesOf(sup){
@@ -1344,8 +1409,8 @@ async function reviewUnmatched(){
 }
 
 /* ---------- On call ---------- */
-/* on call: ticked on the day, or rostered for that pay week (Settings → On-call roster) */
-/* Two rosters: r=1 company on call (pay weeks, Settings → Week starts on); r=2 Honeywell (Monday – Sunday weeks) */
+/* on call: ticked on the day, or rostered for that pay week (Me → On-call roster) */
+/* Two rosters: r=1 company on call (pay weeks, Me → Week starts on); r=2 Honeywell (Monday – Sunday weeks) */
 const weekFrom = (date, st0) => { const dow = (parseD(date).getDay()+6)%7; return addDays(date, -((dow - st0 + 7) % 7)); };
 const ocStart = r => r === 2 ? weekFrom : (d => payPeriod(d)[0]);
 const ocWeek = (r, d) => r === 2 ? weekFrom(d, 0) : payPeriod(d)[0];
@@ -1396,7 +1461,7 @@ function dayList(text){
 const _dm = {};
 function dayMap(key){ const t = S.settings[key]||""; if(!_dm[key] || _dm[key].t !== t){ const m = {}; dayList(t).forEach(x => m[x.date] = x.name || ""); _dm[key] = {t, m}; } return _dm[key].m; }
 const holidayOn = d => { const m = dayMap("holidays"); return d in m ? (m[d] || "Public holiday") : ""; };
-/* two RDO groups: each worker picks theirs (Settings → My details). Returns the group's name for that day, or "". */
+/* two RDO groups: each worker picks theirs (Me → My details). Returns the group's name for that day, or "". */
 const rdoGroupOf = name => { const w = (S.settings.workers||[]).find(w => w.name === name); return w && (w.rdoGroup === "1" || w.rdoGroup === "2") ? w.rdoGroup : ""; };
 const rdoName = g => (g === "2" ? S.settings.rdoName2 : S.settings.rdoName1) || ("Group " + g);
 const rdoKey = g => g === "2" ? "rdoDates2" : "rdoDates";
@@ -1435,14 +1500,19 @@ const payMoney = n => "$" + (Math.round(n*100)/100).toLocaleString("en-AU", {min
 function payPeriod(date){ const ws = Number(S.settings.payWeekStart); const st0 = isNaN(ws) ? 2 : ws;   // 0 = Monday
   const dow = (parseD(date).getDay()+6)%7; const back = (dow - st0 + 7) % 7; const st = addDays(date, -back);
   return Array.from({length:7}, (_,i)=>addDays(st,i)); }
-function payEstimate(name, date, rate, threshold){
+function payEstimate(name, date, rate, threshold, rateOffshore){
   const set = S.settings, days = payPeriod(date), R = otRules();
-  let ord=0, t15=0, t2=0, phW=0, al=0, otherLeave=0, phLeave=0, daysWorked=0, ioaH=0, ioaDays=0;
+  let ord=0, t15=0, t2=0, phW=0, al=0, otherLeave=0, phLeave=0, daysWorked=0, ioaH=0, ioaDays=0, offN=0, offD=0, offLN=0, offLD=0, offH=0;
+  const rOff = Number(rateOffshore) || rate, offOrd = Number(set.offOrdH); const oOrd = isNaN(offOrd) ? 8 : offOrd;
   days.forEach(d => {
     const b = dayBreak(name, d); ord += b.ord; t15 += b.t15; t2 += b.t2; phW += b.ph||0;
     const rows = tsRows(name, d);
-    rows.filter(r=>r.e.leave).forEach(r => { if(r.e.leave==="al") al += netHrs(r.e); else if(r.e.leave==="ph") phLeave += netHrs(r.e); else otherLeave += netHrs(r.e); });
-    if(b.worked > 0 || rows.some(r=>r.e.leave)) daysWorked++;   // payslips pay travel on worked days AND leave/RDO days
+    rows.filter(r=>r.e.leave).forEach(r => { const h = netHrs(r.e);
+      if(r.e.offshore && (r.e.leave === "al" || r.e.leave === "sick")){            // offshore leave day: first 8 h at the offshore rate, the rest double
+        const n = Math.min(h, oOrd), d2 = Math.max(0, h - oOrd); offN += n; offD += d2; offH += h; if(r.e.leave === "al"){ offLN += n; offLD += d2; } }
+      else if(r.e.leave==="al") al += h; else if(r.e.leave==="ph") phLeave += h; else otherLeave += h; });
+    const onshoreLeave = rows.some(r => r.e.leave && !(r.e.offshore && (r.e.leave === "al" || r.e.leave === "sick")));
+    if(b.worked > 0 || onshoreLeave) daysWorked++;   // payslips pay travel on worked days AND (onshore) leave/RDO days
     const io = rows.filter(r=>!r.e.leave && r.e.ioa); if(io.length){ ioaDays++; ioaH += io.reduce((s,r)=>s+netHrs(r.e),0); }
   });
   // RDO bank: an 8 h day is 7.6 h paid now + 0.4 h banked for the monthly RDO (40 h worked -> 38 h paid + 2 h banked)
@@ -1455,6 +1525,12 @@ function payEstimate(name, date, rate, threshold){
   add("Annual leave", al, rate, al*rate);
   add("Leave loading " + (Number(set.payLoading)||0) + "%", al, rate*(Number(set.payLoading)||0)/100, al*rate*(Number(set.payLoading)||0)/100);
   add("RDO / sick leave", otherLeave, rate, otherLeave*rate);
+  // offshore leave (payslip: 40 h × offshore rate + 20 h × double, 17.5% loading on both, licence allowance on all hours)
+  const loadPct = (Number(set.payLoading)||0)/100;
+  add("Offshore leave", offN, rOff, offN*rOff);
+  add("Offshore leave ×2", offD, rOff*2, offD*rOff*2);
+  const offLoad = (offLN*rOff + offLD*rOff*2) * loadPct; add("Offshore leave loading " + (Number(set.payLoading)||0) + "%", offLN + offLD, (offLN + offLD) ? offLoad/(offLN + offLD) : 0, offLoad);
+  add("Electricians licence allowance", offH, Number(set.offAllowHr)||0, offH*(Number(set.offAllowHr)||0));
   add("Public holiday", phLeave, rate, phLeave*rate);
   const phX = Number(set.phRate)||2.5; add("Public holiday worked ×" + phX, phW, rate*phX, phW*rate*phX);
   const tool = Number(set.payToolHr)||0, trav = Number(set.payTravelDay)||0, ioa = Number(set.payIoa)||0;
@@ -1463,7 +1539,7 @@ function payEstimate(name, date, rate, threshold){
   add("Travel allowance", daysWorked, trav, daysWorked*trav);
   if(ioa) set.payIoaUnit==="hour" ? add("IOA allowance", ioaH, ioa, ioaH*ioa) : add("IOA allowance", ioaDays, ioa, ioaDays*ioa);
   const gross = L.reduce((s,l)=>s+l.amt,0), tax = gross ? payg(gross, threshold) : 0;
-  const ote = L.filter(l=>!/Time and a half|Double time|Leave loading|holiday worked/.test(l.label))   // loading is exempt from super (payslip)
+  const ote = L.filter(l=>!/Time and a half|Double time|loading|holiday worked/i.test(l.label))   // loading is exempt from super (payslip)
   .reduce((s,l)=>s+l.amt,0);
   return {days, lines:L, gross, tax, net: gross - tax, sup: ote*(Number(set.paySuper)||0)/100, ioaMissing: !ioa && ioaDays>0, banked};
 }
@@ -1471,9 +1547,10 @@ function payBoxInner(name, date){
   const rate = Number(lsGet("payRate", "")) || 0, thr = lsGet("payTFT", true) !== false;
   const head = `<div class="grid2" style="align-items:end"><div><label style="margin-top:0">My hourly rate</label><input id="payRate" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 44.34" value="${rate?esc(rate):""}"></div>
     <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px;color:var(--ink);font-weight:400;margin:0 0 10px"><input type="checkbox" id="payTFT" style="width:auto" ${thr?"checked":""}> Tax-free threshold</label></div>
-    <div class="mute" style="font-size:12px">Saved on this phone only – nobody else can see it.</div>`;
+    <label>My offshore hourly rate <span class="mute" style="text-transform:none;font-weight:400">(if different)</span></label><input id="payRateOff" type="number" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 65.80" value="${Number(lsGet("payRateOff",""))||""}">
+    <div class="mute" style="font-size:12px;margin-top:4px">Saved on this phone only – nobody else can see them.</div>`;
   if(!rate) return head;
-  const P = payEstimate(name, date, rate, thr);
+  const P = payEstimate(name, date, rate, thr, Number(lsGet("payRateOff", "")) || 0);
   const per = `${fmtDAU(P.days[0]).slice(0,5)} – ${fmtDAU(P.days[6]).slice(0,5)}`;
   const old = today() > "2027-06-30" ? `<div class="mute" style="color:var(--warn);font-size:12px">The tax figure uses the 2026–27 ATO table – it may be out of date.</div>` : "";
   return head + `<div class="mute" style="margin-top:8px">Pay week ${esc(per)}</div>
@@ -1510,7 +1587,7 @@ const daysBetween = (a, b) => Math.round((parseD(b) - parseD(a)) / 86400000);
    rest days stay offshore, and you're back to onshore from your first onshore day.                              */
 function leaveCalc(name, upto){
   const st = leaveStart(name); if(!st) return null;
-  const day = (Number(S.settings.ordinaryHours)||38) / 5, on = leavePerYear(false), off = leavePerYear(true);
+  const day = (Number(S.settings.ordinaryHours)||38) / 5, offDay = offDayHours(), on = leavePerYear(false), off = leavePerYear(true);
   const worked = {}, leaveDates = new Set();
   const note = (d, e) => { if(e.leave){ leaveDates.add(d); return; } (worked[d] = worked[d] || []).push(!!e.offshore); };
   (S.hours||[]).forEach(h => { if(h.worker === name) note(h.date, h); });
@@ -1523,7 +1600,7 @@ function leaveCalc(name, upto){
   for(let i = 1; i <= n; i++){
     const d = addDays(st.asAt, i);
     if(worked[d]) cat = worked[d].some(Boolean);
-    if(cat){ offDays++; earned.offAl += off.al/365*day; earned.offSick += off.sick/365*day; earned.rdo += off.rdo/365*day; }
+    if(cat){ offDays++; earned.offAl += off.al/365*offDay; earned.offSick += off.sick/365*offDay; earned.rdo += off.rdo/365*day; }
     else   { onDays++;  earned.al += on.al/365*day;     earned.sick += on.sick/365*day;     earned.rdo += on.rdo/365*day; }
   }
   const taken = [];
@@ -1547,7 +1624,7 @@ function calCardHTML(name){
     const wk = [0,6].includes(parseD(d).getDay());
     const w1 = rosterFor(d, 1), w2 = S.settings.onCallRoster2 || S.settings.holOnCall2 ? rosterFor(d, 2) : "";
     const tag = (n, c) => n ? `<div style="font-size:9.5px;line-height:1.15;font-weight:700;color:${c};letter-spacing:.02em">${esc(initials(n))}</div>` : "";
-    cells.push(`<div data-cd="${d}" title="${esc(ph || rdo || (lv ? LEAVE[lv] : "") || sd)}" style="cursor:pointer;text-align:center;padding:5px 0 4px;min-height:46px;border-radius:8px;background:${bg};${d===today()?"outline:2px solid var(--acc);":""}${oc||oc2?`box-shadow:${[oc?"inset 0 -4px 0 #e08a00":"", oc2?`inset 0 ${oc?"-8px":"-4px"} 0 #7b4bc4`:""].filter(Boolean).join(",")};`:""}${wk && !ph?"color:var(--mute,#888);":""}font-weight:${ph||rdo||lv?600:400}"><div>${dd}</div>${tag(w1, "#b26a00")}${tag(w2, "#6b45b5")}</div>`);
+    cells.push(`<div data-cd="${d}" title="${esc(ph || rdo || (lv ? LEAVE[lv] : "") || sd)}" style="cursor:pointer;text-align:center;padding:5px 0 4px;min-height:46px;border-radius:8px;background:${bg};${d===today()?"outline:2px solid var(--acc);":""}${oc||oc2?`box-shadow:${[oc?"inset 0 -4px 0 var(--oc1l)":"", oc2?`inset 0 ${oc?"-8px":"-4px"} 0 var(--oc2l)`:""].filter(Boolean).join(",")};`:""}${wk && !ph?"color:var(--mute,#888);":""}font-weight:${ph||rdo||lv?600:400}"><div>${dd}</div>${tag(w1, "var(--oc1)")}${tag(w2, "var(--oc2)")}</div>`);
   }
   const t = today(), soon = [];
   dayList(S.settings.holidays).forEach(x => soon.push({date:x.date, what:x.name || "Public holiday", k:"ph"}));
@@ -1575,13 +1652,13 @@ function calCardHTML(name){
   const dot = c => `<span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${c};margin-right:4px"></span>`;
   return `<div class="card" id="calCard">
     <div class="row" style="align-items:center"><div class="grow"><b>Calendar</b></div>${nextRdo ? `<div class="mute" style="font-size:13px">Next RDO <b style="color:var(--acc)">${esc(dayName(nextRdo.date).slice(0,3))} ${esc(fmtDAU(nextRdo.date).slice(0,5))}</b> · ${inDays(nextRdo.date)}</div>` : `<div class="mute" style="font-size:12px">${g ? "No RDO dates set yet" : ""}</div>`}</div>
-    ${g ? "" : strip("warn", "info", `<b>Pick your RDO group</b><div class="sub">In Settings → My details, so only your RDOs show.</div>`, 'id="calGrp" style="cursor:pointer"')}
+    ${g ? "" : strip("warn", "info", `<b>Pick your RDO group</b><div class="sub">In Me → My details, so only your RDOs show.</div>`, 'id="calGrp" style="cursor:pointer"')}
     <div class="row" style="margin-top:8px"><button id="calPrev">‹</button><div class="grow" style="text-align:center;font-weight:600">${esc(monthName)}</div><button id="calNext">›</button></div>
     <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:8px;font-size:14px">
       ${["M","T","W","T","F","S","S"].map(x=>`<div class="mute" style="text-align:center;font-size:12px">${x}</div>`).join("")}${cells.join("")}</div>
-    <div class="mute" style="font-size:12px;margin-top:8px;display:flex;flex-wrap:wrap;gap:2px 12px">${[[dot("rgba(200,60,40,.45)"),"Public holiday"],[dot("rgba(31,111,74,.5)"),g ? esc(rdoName(g)) + " RDO" : "RDO"],[dot("rgba(40,100,200,.4)"),"Your leave"]].concat(shutdownList().length ? [[dot("rgba(90,110,130,.45)"),"Company holidays"]] : []).concat([[dot("#e08a00"),"On call"]]).concat(S.settings.onCallRoster2 ? [[dot("#7b4bc4"), esc(ocLabel(2)) + " on call"]] : []).map(([d,l]) => `<span style="white-space:nowrap">${d}${l}</span>`).join("")}</div>
-    ${[1,2].map(r => rosterFor(t, r) ? `<div class="mute" style="font-size:13px;margin-top:6px;color:${r===2?"#6b45b5":"#b26a00"}">${ic("phone",15)} <span style="color:var(--mute)">${r === 2 ? esc(ocLabel(2)) + " on call" : "On call"} ${r === 1 && holOnCallOn(t) ? "today" : "this week"}:</span> <b>${esc(rosterFor(t, r))}</b>${rosterFor(addDays(ocWeek(r, t), 7), r) ? ` · next week: <b>${esc(rosterFor(addDays(ocWeek(r, t), 7), r))}</b>` : ""}</div>` : "").join("")}
-    ${up.length ? `<div style="margin-top:10px;font-size:14px">${up.map(x => `<div class="row" data-cd="${x.date}" style="cursor:pointer;padding:7px 0;border-top:1px solid var(--line);gap:10px">${(([c,bg,i]) => `<div style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;color:${c};background:${bg}">${ic(i,17)}</div>`)(x.k==="ph" ? ["#b23b28","rgba(200,60,40,.13)","hol"] : x.k==="oc" ? ["#b26a00","rgba(224,138,0,.15)","phone"] : x.k==="oc2" ? ["#6b45b5","rgba(123,75,196,.14)","phone"] : x.k==="sd" ? ["#4d6273","rgba(90,110,130,.15)","cal"] : ["var(--acc)","var(--acc2)","sun"])}<div class="grow">${esc(x.what)}<div class="mute" style="font-size:12px">${esc(fmtD(x.date))}</div></div><div class="mute" style="font-size:13px">${inDays(x.date)}</div></div>`).join("")}</div>` : ""}
+    <div class="mute" style="font-size:12px;margin-top:8px;display:flex;flex-wrap:wrap;gap:2px 12px">${[[dot("rgba(200,60,40,.45)"),"Public holiday"],[dot("rgba(31,111,74,.5)"),g ? esc(rdoName(g)) + " RDO" : "RDO"],[dot("rgba(40,100,200,.4)"),"Your leave"]].concat(shutdownList().length ? [[dot("rgba(90,110,130,.45)"),"Company holidays"]] : []).concat([[dot("var(--oc1l)"),"On call"]]).concat(S.settings.onCallRoster2 ? [[dot("var(--oc2l)"), esc(ocLabel(2)) + " on call"]] : []).map(([d,l]) => `<span style="white-space:nowrap">${d}${l}</span>`).join("")}</div>
+    ${[1,2].map(r => rosterFor(t, r) ? `<div class="mute" style="font-size:13px;margin-top:6px;color:${r===2?"var(--oc2)":"var(--oc1)"}">${ic("phone",15)} <span style="color:var(--mute)">${r === 2 ? esc(ocLabel(2)) + " on call" : "On call"} ${r === 1 && holOnCallOn(t) ? "today" : "this week"}:</span> <b>${esc(rosterFor(t, r))}</b>${rosterFor(addDays(ocWeek(r, t), 7), r) ? ` · next week: <b>${esc(rosterFor(addDays(ocWeek(r, t), 7), r))}</b>` : ""}</div>` : "").join("")}
+    ${up.length ? `<div style="margin-top:10px;font-size:14px">${up.map(x => `<div class="row" data-cd="${x.date}" style="cursor:pointer;padding:7px 0;border-top:1px solid var(--line);gap:10px">${(([c,bg,i]) => `<div style="width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;color:${c};background:${bg}">${ic(i,17)}</div>`)(x.k==="ph" ? ["var(--phc)","rgba(200,60,40,.13)","hol"] : x.k==="oc" ? ["var(--oc1)","rgba(224,138,0,.15)","phone"] : x.k==="oc2" ? ["var(--oc2)","rgba(123,75,196,.14)","phone"] : x.k==="sd" ? ["var(--slate)","rgba(90,110,130,.15)","cal"] : ["var(--acc)","var(--acc2)","sun"])}<div class="grow">${esc(x.what)}<div class="mute" style="font-size:12px">${esc(fmtD(x.date))}</div></div><div class="mute" style="font-size:13px">${inDays(x.date)}</div></div>`).join("")}</div>` : ""}
   </div>`;
 }
 /* tap a calendar day: what's on, who's on call, and (admin) change that day or swap the whole week */
@@ -1589,7 +1666,7 @@ function daySheet(name, d){
   const ph = holidayOn(d), rdo = rdoOn(d, name), sd = shutdownOn(d), lv = (S.hours||[]).find(h => h.worker === name && h.date === d && h.leave);
   const has2 = !!(S.settings.onCallRoster2 || S.settings.holOnCall2);
   const ocRow = r => { const who = rosterFor(d, r), day = holOnCallOn(d, r), wk = rosterWeeklyFor(d, r), w0 = ocWeek(r, d);
-    return `<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="row"><div style="color:${r===2?"#6b45b5":"#b26a00"}">${ic("phone",18)}</div><div class="grow"><div class="mute" style="font-size:12px">${r === 2 ? esc(ocLabel(2)) + " on call" : "On call"}</div>
+    return `<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="row"><div style="color:${r===2?"var(--oc2)":"var(--oc1)"}">${ic("phone",18)}</div><div class="grow"><div class="mute" style="font-size:12px">${r === 2 ? esc(ocLabel(2)) + " on call" : "On call"}</div>
       <b>${who ? esc(who) : `<span class="mute" style="font-weight:400">Nobody set</span>`}</b>${who && who === name ? ` <span class="pill">You</span>` : ""}
       <div class="mute" style="font-size:12px">${day ? `Changed for this day · week is ${esc(wk || "not set")}` : `Week ${esc(fmtDAU(w0).slice(0,5))} – ${esc(fmtDAU(addDays(w0, 6)).slice(0,5))}`}</div></div>${who ? `<div class="row" style="gap:6px">${callBtns(phoneOf(who))}</div>` : ""}</div>
       ${S.isAdmin ? `<div class="row" style="gap:8px;margin-top:8px"><button data-chg="day|${r}" style="flex:1">Change this day</button><button data-chg="week|${r}" style="flex:1">Swap whole week</button></div>` : ""}</div>`; };
@@ -1621,7 +1698,179 @@ function bindCal(name){
   if($("#calGrp")) $("#calGrp").onclick = () => { S.view = "settings"; S.setSec = S.isAdmin ? "workers" : null; render(true); setTimeout(() => { const el = $("#myGrp"); if(el){ el.scrollIntoView({block:"center"}); el.focus(); } }, 50); };
   document.querySelectorAll("#calCard [data-cd]").forEach(el => el.onclick = () => daySheet(name, el.dataset.cd));
 }
-/* ---------- Phone list: everyone's numbers (from Workers) + shared numbers (Settings → Company), who's on call today ---------- */
+/* ---------- TEAM tab: Chat | Phones ---------- */
+const CH_NAMES = {everyone:"Everyone"};
+const dmId = (a, b) => "dm:" + [a, b].sort().join("|");
+const chName = ch => CH_NAMES[ch] || (String(ch).startsWith("dm:") ? (ch.slice(3).split("|").find(n => n !== (S.me && S.me.name)) || "Chat") : "Chat");
+const CHAT = {msgs:{}, thumbs:{}, pend:{}, since:"", loaded:false, busy:false, last:0};
+const chatRead = () => lsGet("chatRead", null);
+function chatLoadCache(){ const c = lsGet("chatCache", null); if(c && S.me && c.me === S.me.name){ CHAT.msgs = c.msgs || {}; CHAT.since = c.since || ""; CHAT.loaded = true; } chatBadge(); }
+function chatSaveCache(){
+  const all = Object.values(CHAT.msgs).sort((a,b) => a.at.localeCompare(b.at)).slice(-400), m = {};
+  all.forEach(x => m[x.id] = x); CHAT.msgs = m; lsSet("chatCache", {me: S.me.name, since: CHAT.since, msgs: m});
+}
+async function chatSync(){
+  if(!S.me || CHAT.busy || S.isOffice) return; CHAT.busy = true; CHAT.last = Date.now();
+  try {
+    const r = await call("chatSync", {since: CHAT.since}), got = r.msgs || [];
+    got.forEach(m => { if(m.thumb) CHAT.thumbs[m.id] = m.thumb; delete m.thumb; CHAT.msgs[m.id] = m; delete CHAT.pend[m.id]; });
+    const first = !CHAT.since; CHAT.since = r.now || CHAT.since; CHAT.loaded = true;
+    if(first && chatRead() === null){ const rd = {}; chatChannels().forEach(c => rd[c.ch] = c.lastAt || ""); lsSet("chatRead", rd); }   // first time: nothing is "unread"
+    chatSaveCache(); chatAfterSync(got);
+  } catch(e){ console.error(e); } finally { CHAT.busy = false; }
+}
+setInterval(() => { if(!S.me || document.hidden) return; const inChat = S.view === "team" && S.teamTab !== "phones";
+  if(inChat || Date.now() - CHAT.last > 45000) chatSync(); }, 8000);
+document.addEventListener("visibilitychange", () => { if(!document.hidden && S.me) chatSync(); });
+function chatMsgsIn(ch){ return Object.values(CHAT.msgs).concat(Object.values(CHAT.pend)).filter(m => m.ch === ch).sort((a,b) => a.at.localeCompare(b.at)); }
+function chatUnread(ch){ const rd = (chatRead()||{})[ch] || ""; return Object.values(CHAT.msgs).filter(m => m.ch === ch && m.at > rd && m.from !== S.me.name && !m.del).length; }
+function chatMarkRead(ch){ const L = chatMsgsIn(ch).filter(m => !m.pending); if(!L.length) return; const rd = chatRead() || {}; rd[ch] = L[L.length-1].at; lsSet("chatRead", rd); chatBadge(); }
+function chatChannels(){
+  const me = S.me && S.me.name, last = {};
+  Object.values(CHAT.msgs).forEach(m => { if(!last[m.ch] || m.at > last[m.ch].at) last[m.ch] = m; });
+  const base = ["everyone"].map(ch => ({ch, last:last[ch], lastAt:last[ch] ? last[ch].at : ""}));
+  const dms = Object.keys(last).filter(ch => ch.startsWith("dm:") && ch.slice(3).split("|").includes(me)).map(ch => ({ch, last:last[ch], lastAt:last[ch].at})).sort((a,b) => b.lastAt.localeCompare(a.lastAt));
+  return base.concat(dms);
+}
+function chatBadge(){ const b = $("#chatBadge"); if(!b || !S.me) return; const n = chatChannels().reduce((t, c) => t + chatUnread(c.ch), 0);
+  b.textContent = n > 99 ? "99+" : n; b.style.display = n ? "" : "none"; }
+function chatAfterSync(got){
+  chatBadge();
+  if(S.view !== "team" || S.teamTab === "phones") return;
+  if(S.chatOpen){ if(got.some(m => m.ch === S.chatOpen) || !got.length) chatRenderMsgs(S.chatOpen, false); }
+  else if($("#chatList")) $("#chatList").innerHTML = chatListInner();
+  if(!S.chatOpen) bindChatList();
+}
+const chatTime = at => { if(!at) return ""; const d = at.slice(0,10), t = at.slice(11,16); if(d === today()) return t;
+  if(d === addDays(today(), -1)) return "Yesterday"; const k = daysBetween(d, today()); return k < 7 ? dayName(d).slice(0,3) : fmtDAU(d).slice(0,5); };
+const COLS = [["#d9efe3","#17603e"],["#e6e0f6","#55319a"],["#fdebd3","#8a4b00"],["#dde9f8","#2b5d9b"],["#f6dfe0","#9a2f35"],["#e4eef2","#38606f"],["#efe7d6","#6d5520"]];
+const colOf = n => { let h = 0; for(const c of String(n)) h = (h*31 + c.charCodeAt(0)) >>> 0; return COLS[h % COLS.length]; };
+const chAv = (n, cls) => { const [bg, fg] = colOf(n); return `<div class="${cls||"chav"}" style="background:${bg};color:${fg}">${esc(initials(n))}</div>`; };
+const firstName = n => String(n||"").split(" ")[0];
+function chatListInner(){
+  if(!CHAT.loaded) return `<div class="card"><div class="sk" style="height:42px"></div><div class="sk" style="height:42px;margin-top:12px"></div><div class="sk" style="height:42px;margin-top:12px"></div></div>`;
+  const me = S.me.name, ch = chatChannels();
+  const icon = {everyone:["users","var(--acc2)","var(--acc)"]};
+  const prev = c => { const m = c.last; if(!m) return "Say g’day to the team";
+    const who = m.from === me ? "You" : firstName(m.from), body = m.del ? "Message deleted" : (m.text || "📷 Photo");
+    return (c.ch.startsWith("dm:") && m.from !== me ? "" : who + ": ") + body; };
+  const row = c => { const n = chatUnread(c.ch), icn = icon[c.ch];
+    return `<div class="chrow" data-och="${esc(c.ch)}">${icn ? `<div class="chav" style="background:${icn[1]};color:${icn[2]}">${ic(icn[0], 20)}</div>` : chAv(chName(c.ch))}
+      <div class="grow"><div class="row"><b class="grow">${esc(chName(c.ch))}</b><span class="mute" style="font-size:12px">${esc(chatTime(c.lastAt))}</span></div>
+      <div class="row" style="gap:8px"><div class="grow cprev">${esc(prev(c))}</div>${n ? `<span class="cbadge">${n}</span>` : ""}</div></div></div>`; };
+  const groups = ch.filter(c => !c.ch.startsWith("dm:")), dms = ch.filter(c => c.ch.startsWith("dm:"));
+  const muted = (S.chatMute||[]).includes("everyone");
+  return `<div class="card" style="padding:2px 14px">${groups.map(row).join("")}</div>
+    <h2><span>Direct messages</span></h2><div class="card" style="padding:2px 14px">${dms.map(row).join("")}<div class="chrow" id="chNew" style="justify-content:center;color:var(--acc);font-weight:600">+ New message</div></div>
+    <div class="row" style="margin:12px 4px;gap:10px"><div class="grow mute" style="font-size:13px">Notifications for <b>Everyone</b> chat: ${muted ? "muted (you still get direct messages and @mentions)" : "on"}</div><button id="chMute" style="padding:6px 12px;font-size:13px">${muted ? "Turn on" : "Mute"}</button></div>`;
+}
+function bindChatList(){
+  document.querySelectorAll("[data-och]").forEach(r => r.onclick = () => { S.chatOpen = r.dataset.och; render(true); });
+  if($("#chNew")) $("#chNew").onclick = chatNewDm;
+  if($("#chMute")) $("#chMute").onclick = async e => { const m = !(S.chatMute||[]).includes("everyone");
+    try { const r = await busy(e.currentTarget, "…", () => call("chatMute", {ch:"everyone", mute:m})); S.chatMute = r.mute || []; $("#chatList").innerHTML = chatListInner(); bindChatList(); toast(m ? "Everyone chat muted" : "Notifications on"); } catch(err){ writeErr(err); } };
+}
+function chatNewDm(){
+  const me = S.me.name, names = (S.settings.workers||[]).map(w => w.name).filter(n => n !== me).sort();
+  openModal(`<h3>New message</h3><div class="sbox" style="margin:8px 0">${ic("search",17)}<input id="dmQ" type="search" placeholder="Search names" autocomplete="off"></div>
+    <div style="max-height:55vh;overflow:auto">${names.map(n => `<div class="chrow" data-dm="${esc(n)}">${chAv(n)}<b class="grow">${esc(n)}</b></div>`).join("")}</div>
+    <div class="actions"><button id="mCancel">Cancel</button></div>`);
+  $("#mCancel").onclick = closeModal;
+  $("#dmQ").oninput = () => { const q = $("#dmQ").value.toLowerCase(); document.querySelectorAll("[data-dm]").forEach(r => r.style.display = r.dataset.dm.toLowerCase().includes(q) ? "" : "none"); };
+  document.querySelectorAll("[data-dm]").forEach(r => r.onclick = () => { closeModal(); S.chatOpen = dmId(me, r.dataset.dm); render(true); });
+}
+function viewTeam(){
+  if(S.view === "phones"){ S.view = "team"; S.teamTab = "phones"; }
+  const tab = S.teamTab === "phones" ? "phones" : "chat";
+  const seg = `<div class="seg" style="margin-bottom:12px">${[["chat","Chat"],["phones","Phones"]].map(([k,l]) => `<button data-tt="${k}" class="${tab===k?"on":""}">${l}</button>`).join("")}</div>`;
+  const bindSeg = () => document.querySelectorAll("[data-tt]").forEach(b => b.onclick = () => { S.teamTab = b.dataset.tt; S.chatOpen = null; render(true); window.scrollTo(0,0); });
+  if(tab === "phones"){ viewPhones(); $("#title").textContent = "Team"; $("#main").insertAdjacentHTML("afterbegin", seg); bindSeg(); return; }
+  if(S.chatOpen) return viewChat(S.chatOpen);
+  $("#title").textContent = "Team";
+  $("#main").innerHTML = seg + `<div id="chatList">${chatListInner()}</div>`;
+  bindSeg(); bindChatList();
+  if(!CHAT.loaded || Date.now() - CHAT.last > 5000) chatSync();
+}
+/* ---- one conversation ---- */
+function chatText(t){
+  const names = (S.settings.workers||[]).map(w => w.name);
+  let h = esc(t).replace(/\n/g, "<br>").replace(/(https?:\/\/[^\s<]+)/g, u => `<a href="${u}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${u}</a>`);
+  return h.replace(/@([A-Za-z][\w'-]*(?: [A-Z][\w'-]*)?)/g, (m, n) => names.some(x => x.toLowerCase() === n.toLowerCase() || firstName(x).toLowerCase() === n.toLowerCase()) ? `<span class="at">${m}</span>` : m);
+}
+function viewChat(ch){
+  const me = S.me.name, canPost = true;
+  $("#title").textContent = chName(ch);
+  $("#main").innerHTML = `<div id="chatPin"></div><div id="chatMsgs"></div>
+    ${canPost ? `<div class="cbar" id="chatBar"><label class="ccirc" title="Photo">${ic("cam", 22)}<input id="chatCam" type="file" accept="image/*" style="display:none"></label>
+      <textarea id="chatTxt" rows="1" placeholder="Message ${esc(chName(ch))}"></textarea><button class="ccirc send" id="chatSend" aria-label="Send">${ic("send", 20)}</button></div>`
+      : `<div class="cbar" id="chatBar" style="justify-content:center;color:var(--mute);font-size:13px;padding:14px">Only the office can post here.</div>`}`;
+  const nav = document.querySelector("nav.tabs"); $("#chatBar").style.bottom = (nav ? nav.offsetHeight : 64) + "px";
+  chatRenderMsgs(ch, true);
+  if(canPost){
+    const ta = $("#chatTxt"), grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(120, ta.scrollHeight) + "px"; };
+    ta.oninput = grow; ta.onkeydown = e => { if(e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer:fine)").matches){ e.preventDefault(); $("#chatSend").click(); } };
+    $("#chatSend").onclick = () => { const t = ta.value.trim(); if(!t) return; ta.value = ""; grow(); chatSend(ch, {text:t}); ta.focus(); };
+    $("#chatCam").onchange = async () => { const f = $("#chatCam").files[0]; $("#chatCam").value = ""; if(!f) return;
+      try { const im = await shrinkImage(f); chatSend(ch, {full: im.full, thumb: im.thumb, text: ""}); } catch(e){ toast("Couldn’t read that photo."); } };
+  }
+  chatSync();
+}
+function chatRenderMsgs(ch, first){
+  const box = $("#chatMsgs"); if(!box) return;
+  const me = S.me.name, isDm = ch.startsWith("dm:"), L = chatMsgsIn(ch);
+  const nearBottom = first || (window.innerHeight + window.scrollY >= document.body.scrollHeight - 140);
+  const pin = L.filter(m => m.pin && !m.del).pop();
+  $("#chatPin").innerHTML = pin ? strip("info", "pin", `<b>Pinned</b><div class="sub">${esc((pin.text || "📷 Photo").slice(0, 160))}</div>`, `data-mid="${esc(pin.id)}" style="margin-top:0;cursor:pointer"`) : "";
+  if(!L.length){ box.innerHTML = CHAT.loaded ? emptyHTML(isDm ? "msg" : "users", isDm ? "Start the conversation" : "No messages yet", isDm ? "Only you and " + esc(chName(ch)) + " can see these." : "Messages here go to everyone in the team.") : `<div class="sk" style="height:40px;margin-top:20px"></div>`; return; }
+  let html = "", lastDay = "", lastFrom = "";
+  L.forEach(m => {
+    const d = m.at.slice(0,10); if(d !== lastDay){ html += `<div class="cday">${d === today() ? "Today" : d === addDays(today(), -1) ? "Yesterday" : esc(fmtLong(d))}</div>`; lastDay = d; lastFrom = ""; }
+    const mine = m.from === me, run = m.from === lastFrom; lastFrom = m.from;
+    const th = CHAT.thumbs[m.id] || m.localThumb, body = m.del ? "Message deleted"
+      : (m.photo || m.localThumb ? (th ? `<img src="data:image/jpeg;base64,${th}" alt="Photo">` : `<div style="padding:6px 0">📷 Photo – tap to view</div>`) : "") + (m.text ? chatText(m.text) : "");
+    const tm = `<div class="ctm">${m.pin ? ic("pin", 11) + " " : ""}${esc(m.at.slice(11,16))}${mine ? (m.failed ? " · not sent – tap to retry" : m.pending ? " · sending…" : " ✓") : ""}</div>`;
+    const cls = `bub ${mine ? "bme" : "bthem"}${m.del ? " del" : ""}${m.pending ? " pend" : ""}${m.failed ? " fail" : ""}`;
+    if(mine) html += `<div class="cmrow" style="margin-top:${run ? 1 : 8}px"><div class="${cls}" data-mid="${esc(m.id)}">${body}${tm}</div></div>`;
+    else {
+      if(!run && !isDm) html += `<div class="cwho" style="color:${colOf(m.from)[1]}">${esc(m.from)}</div>`;
+      html += `<div class="cmrow" style="margin-top:${run ? 1 : (isDm ? 8 : 0)}px">${isDm ? "" : (run ? `<div class="csp"></div>` : chAv(m.from, "csav"))}<div class="${cls}" data-mid="${esc(m.id)}">${body}${tm}</div></div>`;
+    }
+  });
+  box.innerHTML = html + `<div style="height:8px"></div>`;
+  document.querySelectorAll("[data-mid]").forEach(el => el.onclick = () => chatMsgMenu(ch, el.dataset.mid));
+  if(nearBottom) requestAnimationFrame(() => window.scrollTo(0, document.body.scrollHeight));
+  if(S.view === "team" && S.chatOpen === ch && !document.hidden) chatMarkRead(ch);
+}
+async function chatSend(ch, x){
+  const id = uid(), n = new Date(), p2 = v => String(v).padStart(2, "0");
+  const at = today() + "T" + p2(n.getHours()) + ":" + p2(n.getMinutes()) + ":" + p2(n.getSeconds());
+  const m = {id, ch, from:S.me.name, at, text:x.text||"", photo:x.full ? "pending" : "", localThumb:x.thumb||"", pending:true};
+  CHAT.pend[id] = Object.assign(m, {_x:x}); chatRenderMsgs(ch, true);
+  try { const r = await call("chatSend", {id, ch, text:x.text||"", full:x.full||"", thumb:x.thumb||""});
+    delete CHAT.pend[id]; const s = r.msg; if(x.thumb) CHAT.thumbs[s.id] = x.thumb; delete s.thumb; CHAT.msgs[s.id] = s; chatSaveCache(); }
+  catch(e){ m.pending = false; m.failed = true; toast("Not sent – check signal, then tap the message to retry"); }
+  if(S.chatOpen === ch) chatRenderMsgs(ch, false); chatBadge();
+}
+function chatMsgMenu(ch, id){
+  const m = CHAT.msgs[id] || CHAT.pend[id]; if(!m) return;
+  if(m.failed){ delete CHAT.pend[id]; chatSend(ch, m._x); return; }
+  if(m.pending) return;
+  const mine = m.from === S.me.name, canDel = !m.del && (mine || S.isAdmin), canPin = S.isAdmin && !ch.startsWith("dm:") && !m.del;
+  const showPhoto = m.photo && !m.del;
+  openModal(`<h3>${esc(mine ? "Your message" : m.from)}</h3><div class="mute" style="font-size:13px">${esc(fmtLong(m.at.slice(0,10)))} · ${esc(m.at.slice(11,16))}</div>
+    ${m.text && !m.del ? `<div style="white-space:pre-wrap;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px">${esc(m.text)}</div>` : ""}
+    <div id="mPhoto"></div>
+    <div class="actions" style="flex-wrap:wrap">${canDel ? `<button class="danger" id="mDel" style="margin-right:auto">Delete</button>` : ""}${m.text && !m.del ? `<button id="mCopy">Copy</button>` : ""}${canPin ? `<button id="mPin">${m.pin ? "Unpin" : "Pin to top"}</button>` : ""}${!mine && !ch.startsWith("dm:") ? `<button id="mDm">Message ${esc(firstName(m.from))}</button>` : ""}<button class="pri" id="mCancel">Close</button></div>`);
+  $("#mCancel").onclick = closeModal;
+  if(showPhoto){ $("#mPhoto").innerHTML = `<div class="sk" style="height:200px;margin-top:10px"></div>`;
+    call("photo", {id:m.photo}).then(r => { if($("#mPhoto")) $("#mPhoto").innerHTML = `<img src="data:image/jpeg;base64,${r.data}" style="width:100%;border-radius:12px;margin-top:10px">`; }).catch(() => { if($("#mPhoto")) $("#mPhoto").innerHTML = `<div class="mute" style="margin-top:10px">Couldn’t load the photo.</div>`; }); }
+  if($("#mCopy")) $("#mCopy").onclick = () => { try { navigator.clipboard.writeText(m.text); toast("Copied"); } catch(e){} closeModal(); };
+  if($("#mDm")) $("#mDm").onclick = () => { closeModal(); S.chatOpen = dmId(S.me.name, m.from); render(true); };
+  const edit = async (btn, x, msg) => { try { const r = await busy(btn, "…", () => call("chatEdit", Object.assign({id}, x))); const s = r.msg; delete s.thumb; CHAT.msgs[id] = s; if(s.del) delete CHAT.thumbs[id]; chatSaveCache(); closeModal(); chatRenderMsgs(ch, false); toast(msg); } catch(e){ writeErr(e); } };
+  if($("#mPin")) $("#mPin").onclick = e => edit(e.currentTarget, {pin: !m.pin}, m.pin ? "Unpinned" : "Pinned for everyone");
+  if($("#mDel")) $("#mDel").onclick = async e => { const b = e.currentTarget; if(!(await confirmBox("Delete this message for everyone?", "Delete"))) return; edit(b, {del:true}, "Deleted"); };
+}
+/* ---------- Phone list: everyone's numbers (from Workers) + shared numbers (Me → Company), who's on call today ---------- */
 const telHref = n => "tel:" + String(n||"").replace(/[^\d+]/g, "");
 const smsHref = n => "sms:" + String(n||"").replace(/[^\d+]/g, "");
 function sharedContacts(){ return String(S.settings.contacts||"").split("\n").map(l => { const [n, ...rest] = l.split("|"); return {name:(n||"").trim(), phone:rest.join("|").trim()}; }).filter(c => c.name && c.phone); }
@@ -1642,51 +1891,91 @@ function viewPhones(){
     ${shared.length ? `<h2><span>Office &amp; shared</span></h2><div class="card" style="padding:2px 14px">${shared.map(c => phoneRow(c.name, c.phone)).join("")}</div>` : ""}
     <h2><span>Staff</span></h2><div class="card" style="padding:2px 14px" id="phStaff">${staff.map(w => phoneRow(w.name, w.phone, "", w.name === me ? ` <span class="pill">You</span>` : "")).join("")}
       <div id="phNone" class="mute" style="display:none;padding:14px 0;text-align:center">Nobody matches that.</div></div>
-    ${mine && !mine.phone ? strip("warn", "phone", `<b>Add your own number</b><div class="sub">Settings → My details, so everyone can reach you.</div>`, 'id="phMine" style="cursor:pointer"') : ""}
-    ${S.isAdmin && missing ? `<div class="mute" style="font-size:12px;margin:10px 4px">${missing} ${missing===1?"person has":"people have"} no number yet. Add them in Settings → Workers, or paste a whole list in Settings → Company &amp; email → Import phone list.</div>` : ""}`;
+    ${mine && !mine.phone ? strip("warn", "phone", `<b>Add your own number</b><div class="sub">Me → My details, so everyone can reach you.</div>`, 'id="phMine" style="cursor:pointer"') : ""}
+    ${S.isAdmin && missing ? `<div class="mute" style="font-size:12px;margin:10px 4px">${missing} ${missing===1?"person has":"people have"} no number yet. Add them in Me → Workers, or paste a whole list in Me → Company &amp; email → Import phone list.</div>` : ""}`;
   $("#phQ").oninput = () => { const q = $("#phQ").value.trim().toLowerCase(); let shown = 0;
     document.querySelectorAll(".prow").forEach(r => { const hit = !q || r.dataset.n.includes(q) || r.dataset.n.replace(/\s/g,"").includes(q.replace(/\s/g,"")); r.style.display = hit ? "" : "none"; if(hit && r.closest("#phStaff")) shown++; });
     $("#phNone").style.display = shown ? "none" : ""; };
   if($("#phMine")) $("#phMine").onclick = () => { S.view = "settings"; S.setSec = null; render(true); setTimeout(() => { const el = $("#myPhone"); if(el){ el.scrollIntoView({block:"center"}); el.focus(); } }, 50); };
+}
+/* ---------- What your leave is worth: payout if you finished today (rates from the Pay tab, kept on this phone) ---------- */
+function leaveValueHTML(now, showOff){
+  const rate = Number(lsGet("payRate", "")) || 0, rOff = Number(lsGet("payRateOff", "")) || rate, thr = lsGet("payTFT", true) !== false;
+  if(!rate) return `<div class="card"><b>What your leave is worth</b>${strip("info", "dollar", `<b>Add your hourly rate on the Pay tab</b><div class="sub">Then this shows what your leave would pay out.</div>`, 'id="lvRate" style="cursor:pointer"')}</div>`;
+  const S2 = S.settings, load = (Number(S2.payLoading)||0)/100, offDay = offDayHours(), oN = Math.min(offDay, isNaN(Number(S2.offOrdH)) ? 8 : Number(S2.offOrdH)), oD = Math.max(0, offDay - oN);
+  const pos = v => Math.max(0, v || 0), rows = [];
+  const al = pos(now.bal.al), rdo = pos(now.bal.rdo), offAl = pos(now.bal.offAl);
+  rows.push({l:"Annual leave", h:al, sub:`${hrs(Math.round(al*100)/100)} h × ${payMoney(rate)} + ${S2.payLoading||0}% loading`, v: al*rate*(1+load)});
+  rows.push({l:"RDO bank", h:rdo, sub:`${hrs(Math.round(rdo*100)/100)} h × ${payMoney(rate)}`, v: rdo*rate});
+  if(showOff || offAl > 0.004){ const perDay = (oN*rOff + oD*rOff*2) * (1+load);
+    rows.push({l:"Offshore annual leave", h:offAl, sub:`${(offAl/offDay).toFixed(2)} days × ${payMoney(perDay)} (${hrs(oN)} h + ${hrs(oD)} h double at ${payMoney(rOff)}, + loading)`, v: offAl/offDay*perDay}); }
+  const gross = rows.reduce((t, r) => t + r.v, 0);
+  // ATO Schedule 7 (normal finish): add 1/52 of the payout to a normal week, tax the difference, × 52
+  const week = (Number(S2.ordinaryHours)||38) * rate, tax = gross > 0 ? Math.max(0, (payg(week + Math.floor(gross/52), thr) - payg(week, thr)) * 52) : 0;
+  return `<div class="card"><b>What your leave is worth</b> <span class="mute" style="font-size:13px">if you finished today</span>
+    <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:6px">
+      ${rows.map(r => `<tr><td style="padding:5px 0;border-bottom:1px solid var(--line)">${esc(r.l)}<div class="mute" style="font-size:12px">${r.sub}</div></td><td class="num" style="text-align:right;border-bottom:1px solid var(--line)">${payMoney(r.v)}</td></tr>`).join("")}
+      <tr><td style="padding:5px 0;border-bottom:1px solid var(--line)">Sick leave<div class="mute" style="font-size:12px">Not paid out when you finish</div></td><td class="num mute" style="text-align:right;border-bottom:1px solid var(--line)">$0.00</td></tr>
+      <tr><td style="padding:6px 0"><b>Total before tax</b></td><td class="num" style="text-align:right"><b>${payMoney(gross)}</b></td></tr>
+      <tr><td class="mute" style="padding:2px 0">Tax taken out (about)</td><td class="num mute" style="text-align:right">− ${payMoney(tax)}</td></tr>
+      <tr><td style="padding:4px 0"><b>In your account (about)</b></td><td class="num" style="text-align:right"><b>${payMoney(gross - tax)}</b></td></tr>
+    </table>
+    <div class="mute" style="font-size:12px;margin-top:6px">Uses your rates from the Pay tab and today’s balances. Tax is worked out the ATO way for leave paid when you finish (spread over a year of pays); a genuine redundancy is taxed at a flat 32% instead. An estimate – the office’s figures are the real ones.</div></div>`;
+}
+/* Calendar tab: the month view – holidays, RDOs, shutdowns, on call (tap a day) */
+function viewCalendar(){
+  $("#title").textContent = "Calendar";
+  const name = S.me && S.me.name; if(!name){ $("#main").innerHTML = ""; return; }
+  $("#main").innerHTML = calCardHTML(name); bindCal(name);
+}
+/* Pay & Leave tab: two switches at the top */
+function viewMoney(){
+  if(S.view === "leave"){ S.view = "pay"; S.moneyTab = "leave"; }
+  const tab = S.moneyTab === "leave" ? "leave" : "pay";
+  tab === "leave" ? viewLeave() : viewPay();
+  $("#title").textContent = "Pay & leave";
+  $("#main").insertAdjacentHTML("afterbegin", `<div class="seg" style="margin-bottom:12px">${[["pay","Pay"],["leave","Leave"]].map(([k,l]) => `<button data-mt="${k}" class="${tab===k?"on":""}">${l}</button>`).join("")}</div>`);
+  document.querySelectorAll("[data-mt]").forEach(b => b.onclick = () => { S.moneyTab = b.dataset.mt; render(true); window.scrollTo(0,0); });
 }
 function viewLeave(){
   $("#title").textContent = "Leave";
   const name = S.me && S.me.name; if(!name){ $("#main").innerHTML = ""; return; }
   const day = (Number(S.settings.ordinaryHours)||38) / 5;
   const st = leaveStart(name);
-  const fmtBal = h => `<div style="white-space:nowrap"><span class="num" style="font-size:21px;font-weight:600">${hrs(Math.round(h*100)/100)}</span><span class="mute" style="font-size:13px"> h</span></div><div class="mute" style="font-size:12px">${(h/day).toFixed(1)} days</div>`;
-  if(!st){ $("#main").innerHTML = calCardHTML(name) + `<div class="card"><b>Set up your leave balances</b>
+  const fmtBal = (h, dl) => `<div style="white-space:nowrap"><span class="num" style="font-size:21px;font-weight:600">${hrs(Math.round(h*100)/100)}</span><span class="mute" style="font-size:13px"> h</span></div><div class="mute" style="font-size:12px">${(h/(dl||day)).toFixed(1)} days</div>`;
+  if(!st){ $("#main").innerHTML = `<div class="card"><b>Set up your leave balances</b>
       <p class="mute" style="margin:6px 0 0">Type the balances (in hours) from your <b>latest payslip</b> or the <b>office leave sheet</b>. The app then keeps them up to date from your timesheets. They’re kept on this phone only.</p></div>` + leaveFormHTML(null);
-    bindLeaveForm(name); bindCal(name); return; }
+    bindLeaveForm(name); return; }
   const now = leaveCalc(name, today());
   const future = []; (S.hours||[]).forEach(h => { if(h.worker === name && h.leave && h.date > today()) future.push(h.date); });
   const horizon = future.length ? future.sort().pop() : today();
   const all = leaveCalc(name, horizon), booked = all.taken.filter(t => t.d > today());
   const Y = leavePerYear(now.offNow), perWeek = k => 7 * Y[k] / 365 * day, On = leavePerYear(false), Off = leavePerYear(true);
-  const tile = (k, l) => `<div style="flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;background:var(--bg)"><div style="font-size:12px;font-weight:600;margin-bottom:4px">${l}</div>${fmtBal(now.bal[k])}</div>`;
+  const tile = (k, l) => `<div style="flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center;background:var(--bg)"><div style="font-size:12px;font-weight:600;margin-bottom:4px">${l}</div>${fmtBal(now.bal[k], /^off/.test(k) ? offDayHours() : day)}</div>`;
   const tiles = keys => `<div class="row" style="gap:8px;align-items:stretch">${keys.map(([k,l]) => tile(k,l)).join("")}${keys.length === 2 ? `<div style="flex:1"></div>` : ""}</div>`;
   const showOff = now.offDays > 0 || all.offDays > 0 || OFF_KEYS.some(([k]) => Math.abs(Number(st[k])||0) > 0.004 || Math.abs(all.bal[k]) > 0.004);
-  $("#main").innerHTML = calCardHTML(name) + `
+  $("#main").innerHTML = `
     <div class="card"><div class="mute" style="margin-bottom:6px">Your balances today (${esc(fmtD(today()))})</div>
       ${tiles(LEAVE_KEYS)}
       ${showOff ? `<div class="mute" style="font-size:12px;margin:10px 0 6px">Offshore</div>${tiles(OFF_KEYS)}` : `<div class="mute" style="font-size:12px;margin-top:8px">Offshore annual and sick leave show here once you have some.</div>`}
       ${booked.length ? `<div class="mute" style="font-size:13px;margin-top:8px">After booked leave: ${(showOff ? ALL_KEYS : LEAVE_KEYS).map(([k,l]) => `${l} <b>${hrs(Math.round(all.bal[k]*100)/100)}</b> h`).join(" · ")}</div>` : ""}
       <div class="mute" style="font-size:12px;margin-top:8px">${now.offNow ? "<b>Offshore</b> now – offshore annual" : "Builds up every week: annual"} +${perWeek("al").toFixed(2)} · ${now.offNow ? "offshore sick" : "sick"} +${perWeek("sick").toFixed(2)} · RDO +${perWeek("rdo").toFixed(2)} h a week</div>
     </div>
+    ${leaveValueHTML(now, showOff)}
     <div class="card"><b>Leave taken and booked</b> <span class="mute">since ${esc(fmtD(st.asAt))}</span>
       ${all.taken.length ? `<table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:6px">${all.taken.slice().reverse().map(t => `<tr data-ld="${t.d}" style="cursor:pointer"><td style="padding:5px 0;border-bottom:1px solid var(--line)">${esc(dayName(t.d).slice(0,3))} ${esc(fmtDAU(t.d).slice(0,5))}${t.d > today() ? ` <span class="pill">booked</span>` : ""}<div class="mute" style="font-size:12px">${esc(LEAVE[t.type])}${t.off ? " – OFFSHORE" : ""}${t.c ? " – " + esc(t.c) : ""}</div></td><td class="num" style="text-align:right;border-bottom:1px solid var(--line)">−${hrs(t.h)} h</td></tr>`).join("")}</table>`
         : emptyHTML("sun", "No leave taken yet", "To take leave, go to <b>Timesheet → + Add hours</b> on that day and tick RDO, Annual leave or Sick day.")}
     </div>
     <div class="card"><b>How it’s worked out</b>
       <div class="mute" style="font-size:13px;margin-top:4px;line-height:1.5">Starting from your balances on ${esc(fmtD(st.asAt))} (annual ${hrs(st.al)} · sick ${hrs(st.sick)} · RDO ${hrs(st.rdo)} h${(Number(st.offAl)||Number(st.offSick)) ? ` · offshore annual ${hrs(Number(st.offAl)||0)} · offshore sick ${hrs(Number(st.offSick)||0)} h` : ""}).
-        Like the office leave sheet, leave builds up every day of service, whatever hours you work – onshore: annual ${On.al} days a year, sick ${On.sick}, RDO ${On.rdo}; offshore: annual ${Off.al}, sick ${Off.sick}, RDO ${Off.rdo} (a day = ${hrs(day)} h).
+        Like the office leave sheet, leave builds up every day of service, whatever hours you work – onshore: annual ${On.al} days a year, sick ${On.sick}, RDO ${On.rdo}; offshore: annual ${Off.al}, sick ${Off.sick}, RDO ${Off.rdo} (a day = ${hrs(day)} h; an offshore annual or sick day = ${hrs(offDayHours())} h).
         Since then: ${now.onDays} onshore days → annual +${hrs(Math.round(now.earned.al*100)/100)} · sick +${hrs(Math.round(now.earned.sick*100)/100)} h; ${now.offDays} offshore days → offshore annual +${hrs(Math.round(now.earned.offAl*100)/100)} · offshore sick +${hrs(Math.round(now.earned.offSick*100)/100)} h; RDO +${hrs(Math.round(now.earned.rdo*100)/100)} h.
         Days you tick <b>Offshore</b> on your timesheet (and the days off in between) count as offshore. Leave ticked <b>Offshore leave</b> comes off the offshore balance.</div>
       <div class="mute" style="font-size:12px;margin-top:6px">An estimate – the office leave sheet and your payslip are the real balances. If they drift apart, update from the latest figures.</div>
       <div class="actions"><button id="lvEdit">Update balances</button></div></div>`;
   document.querySelectorAll("[data-ld]").forEach(tr => tr.onclick = () => { S.view = "timesheet"; S.ts.mode = "day"; S.ts.worker = name; S.ts.date = tr.dataset.ld; render(true); window.scrollTo(0,0); });
   $("#lvEdit").onclick = () => { openModal(`<h3>Update balances</h3>` + leaveFormHTML(st, true)); bindLeaveForm(name, true); };
-  bindCal(name);
+  if($("#lvRate")) $("#lvRate").onclick = () => { S.view = "pay"; S.moneyTab = "pay"; render(true); window.scrollTo(0,0); };
 }
 function leaveFormHTML(st, inModal){
   const v = k => st && st[k] != null ? esc(st[k]) : "";
@@ -1751,7 +2040,7 @@ function payHistory(name){
   if(!first) return [];
   const out = [], end = payPeriod(today())[0];
   for(let wk = payPeriod(first)[0], guard = 0; wk <= end && guard < 600; wk = addDays(wk, 7), guard++){
-    const P = payEstimate(name, wk, rate, thr); if(P.gross < 0.005) continue;
+    const P = payEstimate(name, wk, rate, thr, Number(lsGet("payRateOff", "")) || 0); if(P.gross < 0.005) continue;
     const b = sumBreak(P.days.map(d => dayBreak(name, d))), pay = addDays(P.days[6], 1), [y, m] = pay.split("-").map(Number);
     out.push({wk, pay, month: pay.slice(0,7), fy: m >= 7 ? y : y - 1, hours: b.total, ot: b.t15 + b.t2 + (b.ph||0), gross: P.gross, tax: P.tax, net: P.net, sup: P.sup, current: wk === end});
   }
@@ -1810,6 +2099,7 @@ function bindPayCard(name, date){
     const hist = () => { if($("#payHist")){ $("#payHist").innerHTML = payHistInner(name); bindPayHist(name); } };
     $("#payRate").onchange = () => { const v = Number($("#payRate").value); lsSet("payRate", v > 0 ? v : null); box.innerHTML = payBoxInner(name, date); bind(); hist(); };
     $("#payTFT").onchange = () => { lsSet("payTFT", $("#payTFT").checked); box.innerHTML = payBoxInner(name, date); bind(); hist(); };
+    $("#payRateOff").onchange = () => { const v = Number($("#payRateOff").value); lsSet("payRateOff", v > 0 ? v : null); box.innerHTML = payBoxInner(name, date); bind(); hist(); };
   };
   bind();
 }
@@ -1823,7 +2113,7 @@ function weekCardHTML(name, date){
     <div style="margin-top:4px;font-size:14px;line-height:1.6">${breakHTML(b)}</div>
     <div class="mute" style="font-size:12px;margin-top:2px">Overtime is per day: after ${otRules().after} h, time and a half for ${otRules().t15} h, then double time.</div></div>`;
 }
-function weekStart(d){ return payPeriod(d)[0]; }   // the week runs on the pay week (Settings → Week starts on; Wednesday by default)
+function weekStart(d){ return payPeriod(d)[0]; }   // the week runs on the pay week (Me → Week starts on; Wednesday by default)
 function weekData(start){
   const days = Array.from({length:7}, (_,i)=>addDays(start,i));
   const all = (S.settings.workers||[]).map(w=>w.name);
@@ -2096,7 +2386,11 @@ function editHours(h){
     $("#hCom").placeholder = k ? "e.g. Doctor's certificate" : "e.g. EBA site, etc.";
     const note = $("#hCom").nextElementSibling; if(note) note.textContent = k ? "Comments are added after " + LEAVE[k] + " on the timesheet." : "Offshore, IOA and comments are added to the description on the timesheet. Offshore days build up leave at the offshore rate.";
     if(k) $("#hLT").textContent = LEAVE[k]; };
-  document.querySelectorAll("[data-lv]").forEach(c => c.onchange = () => { if(c.checked) document.querySelectorAll("[data-lv]").forEach(o => { if(o!==c) o.checked = false; }); showLeave(); });
+  document.querySelectorAll("[data-lv]").forEach(c => c.onchange = () => { if(c.checked) document.querySelectorAll("[data-lv]").forEach(o => { if(o!==c) o.checked = false; }); showLeave(); lvDefault(); });
+  /* offshore annual/sick leave days are paid as 12 h – swap the hours box between 7.6 and 12 unless someone typed their own */
+  const lvDefault = () => { const k = leaveSel(), want = k && k !== "rdo" && k !== "ph" && $("#hOff").checked ? offDayHours() : dayHours(), v = Number($("#hLH").value);
+    if(!$("#hLH").value || v === dayHours() || v === offDayHours()) $("#hLH").value = want; };
+  $("#hOff").addEventListener("change", lvDefault);
   showLeave();
   if($("#hJob")) $("#hJob").onchange = () => { $("#hFree").style.display = $("#hJob").value ? "none" : ""; };
   // typing a job number that's been used before fills in its customer and description (only boxes that are empty
@@ -2250,11 +2544,11 @@ function viewTimesheet(){
     ${S.ts.worker ? `<div class="card">
       <div class="row" style="align-items:flex-end"><div class="grow"><span class="num" style="font-size:34px;font-weight:750;letter-spacing:-.02em">${hrs(total)}</span><span class="mute" style="font-size:15px"> hours</span></div>
         <div class="mute" style="text-align:right;font-size:13px">${esc(fmtLong(S.ts.date))}<br>${rows.length} ${rows.length===1?"entry":"entries"}</div></div>
-      ${total ? `<div class="hbar">${seg(B.ord,"var(--acc)")}${seg(B.t15,"#e0a100")}${seg(B.t2,"#d0591f")}${seg(B.ph||0,"#b23b28")}${seg(B.leave,"#4b7fd1")}</div>
-        <div class="hleg">${leg(B.ord,"var(--acc)","Ordinary")}${leg(B.t15,"#e0a100","Time and a half")}${leg(B.t2,"#d0591f","Double time")}${leg(B.ph||0,"#b23b28","Public holiday")}${leg(B.leave,"#4b7fd1","Leave")}</div>` : ""}
+      ${total ? `<div class="hbar">${seg(B.ord,"var(--acc)")}${seg(B.t15,"#e0a100")}${seg(B.t2,"#d0591f")}${seg(B.ph||0,"var(--phc)")}${seg(B.leave,"#4b7fd1")}</div>
+        <div class="hleg">${leg(B.ord,"var(--acc)","Ordinary")}${leg(B.t15,"#e0a100","Time and a half")}${leg(B.t2,"#d0591f","Double time")}${leg(B.ph||0,"var(--phc)","Public holiday")}${leg(B.leave,"#4b7fd1","Leave")}</div>` : ""}
       ${canSend ? sentHTML(S.ts.worker, S.ts.date, total) : ""}
       <button id="tsAdd" style="width:100%;margin-top:12px">+ Add hours</button>
-      ${canSend?pdfButtons("ts")+`<div class="mute" style="margin-top:6px;font-size:12px">Goes to ${esc(S.settings.adminEmail||"(set in Settings)")}</div>`:""}
+      ${canSend?pdfButtons("ts").replace("Email to admin", "Submit timesheet")+`<div class="mute" style="margin-top:6px;font-size:12px">${S.settings.tsEmailOff ? "Goes to the office in the app" : "Emailed to " + esc(S.settings.adminEmail||"(set in Settings)")}</div>`:""}
     </div>
     <div class="card">
       <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin-top:0"><input type="checkbox" id="tsOC" style="width:auto" ${rosteredOn(S.ts.worker, S.ts.date, 1) || (S.onCall||[]).some(o => o.name===S.ts.worker && o.date===S.ts.date)?"checked":""} ${rosteredOn(S.ts.worker, S.ts.date, 1)?"disabled":""}> On call ${esc(dayName(S.ts.date))}${rosteredOn(S.ts.worker, S.ts.date, 1) ? ` <span class="pill">${holOnCallOn(S.ts.date) ? "holiday roster" : "rostered this week"}</span>` : ""}</label>
@@ -2284,12 +2578,12 @@ function viewTimesheet(){
   if(canSend){
     const meta = {worker:S.ts.worker, date:S.ts.date, dayLabel:dayName(S.ts.date)+" "+fmtDAU(S.ts.date), total:hrs(total), onCall:oc, lunchNote: LB ? (LB.none ? "No lunch taken." : `Lunch break ${LB.start}–${LB.finish}.`) : ""};
     $("#tsEmail").onclick = async e => { const btn = e.currentTarget;
-      if(!(await confirmSend("Is your timesheet correct?", timesheetCheckHTML(S.ts.worker, S.ts.date)))) return;
-      emailPDF(btn, "timesheet", timesheetPDF(S.ts.worker, S.ts.date), meta); };
+      if(!(await confirmSend("Is your timesheet correct?", timesheetCheckHTML(S.ts.worker, S.ts.date), "Yes, submit it"))) return;
+      emailPDF(btn, "timesheet", S.settings.tsEmailOff ? {doc:{output:()=>","}, filename:""} : timesheetPDF(S.ts.worker, S.ts.date), meta); };
     $("#tsDl").onclick = () => downloadPDF(timesheetPDF(S.ts.worker, S.ts.date));
     $("#tsDrive").onclick = e => drivePDF(e.currentTarget, timesheetPDF(S.ts.worker, S.ts.date), S.ts.worker);
   }
-  document.querySelectorAll("[data-j]").forEach(el => el.onclick = () => { if(tsOnlyMe()){ toast("That entry is on a job card – ask the office to change it."); return; } if(noJobs()){ toast("That entry is on a job card – turn on Jobs in Settings to change it."); return; } S.view="jobs"; S.jobId=el.dataset.j; render(true); });
+  document.querySelectorAll("[data-j]").forEach(el => el.onclick = () => { if(tsOnlyMe()){ toast("That entry is on a job card – ask the office to change it."); return; } if(noJobs()){ toast("That entry is from an old job card – ask the office if it needs changing."); return; } S.view="jobs"; S.jobId=el.dataset.j; render(true); });
   document.querySelectorAll("[data-h]").forEach(el => el.onclick = () => editHours((S.hours||[]).find(h=>h.id===el.dataset.h)));
   if($("#tsAdd")) $("#tsAdd").onclick = () => editHours(null);
   document.querySelectorAll("[data-addhrs]").forEach(b => b.onclick = () => editHours(null));
@@ -2326,14 +2620,14 @@ async function busy(btn, label, fn){
   try { return await fn(); } finally { btn.disabled = false; btn.textContent = old; }
 }
 /* "Is this right?" check before anything is emailed – resolves true only on "Yes, send it" */
-function confirmSend(title, body){
+function confirmSend(title, body, yes){
   return new Promise(res => {
-    openModal(`<h3>${title}</h3>${body}<div class="actions"><button id="cfBack">Go back</button><button class="pri" id="cfYes">Yes, send it</button></div>`);
+    openModal(`<h3>${title}</h3>${body}<div class="actions"><button id="cfBack">Go back</button><button class="pri" id="cfYes">${yes || "Yes, send it"}</button></div>`);
     $("#cfBack").onclick = () => { closeModal(); res(false); };
     $("#cfYes").onclick = () => { closeModal(); res(true); };
   });
 }
-function timesheetCheckHTML(worker, date){
+function timesheetCheckHTML(worker, date, office){
   const {lines, total} = tsLines(worker, date);
   const rows = lines.filter(l => l.desc !== "TOTAL HOURS").map(l => `<tr><td>${l.jobNo?`<b>${esc(l.jobNo)}</b> `:""}${esc(l.cust||"")}${l.cust||l.jobNo?"<br>":""}<span${l.bold?' style="font-weight:700"':""}>${esc(l.desc||"")}</span></td>
       <td class="num" style="white-space:nowrap">${l.start?esc(l.start)+"–"+esc(l.finish||""):""}</td><td class="num" style="text-align:right;white-space:nowrap">${esc(l.hours||"")}</td></tr>`).join("");
@@ -2341,23 +2635,23 @@ function timesheetCheckHTML(worker, date){
     <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)">
     <table style="width:100%;border-collapse:collapse;font-size:14px">${rows}
     <tr style="border-top:2px solid var(--line)"><td colspan="2"><b>Total hours</b></td><td class="num" style="text-align:right"><b>${hrs(total)}</b></td></tr></table></div>
-    <p class="mute" style="margin:8px 0 0">Check the jobs, times, lunch and hours. It goes to <b>${esc(S.settings.adminEmail||"the office")}</b>.</p>
+    ${office ? "" : `<p class="mute" style="margin:8px 0 0">Check the jobs, times, lunch and hours. ${S.settings.tsEmailOff ? "The office downloads it from the app." : `It goes to <b>${esc(S.settings.adminEmail||"the office")}</b>.`}</p>`}
     <style>#modal td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}</style>`;
 }
 /* "Sent to the office at 16:52" line on the timesheet */
 function sentFor(name, date){ return (S.sent||[]).filter(x => x.who===name && x.date===date).sort((a,b)=>a.at.localeCompare(b.at)); }
 function sentHTML(name, date, total){
   const list = sentFor(name, date), last = list[list.length-1];
-  if(!last) return strip("warn", "clock", `<b>Not sent to the office yet</b>`, 'id="tsSent"');
+  if(!last) return strip("warn", "clock", `<b>Not submitted yet</b>`, 'id="tsSent"');
   const [d, t] = last.at.split("T"), when = t + (d===date ? "" : " on " + dayName(d).slice(0,3) + " " + fmtDAU(d).slice(0,5));
   const changed = last.total != null && Math.abs(last.total - Math.round(total*100)/100) > 0.004;
-  return strip("ok", "check", `<b>Sent to the office at ${esc(when)}</b>${list.length>1?`<div class="sub">Sent ${list.length} times</div>`:""}`, 'id="tsSent"')
-    + (changed ? strip("warn", "alert", `<b>Hours have changed since it was sent</b><div class="sub">${hrs(last.total)} h then, ${hrs(total)} h now – email it again.</div>`) : "");
+  return strip("ok", "check", `<b>Submitted at ${esc(when)}</b>${list.length>1?`<div class="sub">Submitted ${list.length} times</div>`:""}`, 'id="tsSent"')
+    + (changed ? strip("warn", "alert", `<b>Hours have changed since it was submitted</b><div class="sub">${hrs(last.total)} h then, ${hrs(total)} h now – submit it again.</div>`) : "");
 }
 async function emailPDF(btn, kind, r, meta){
   if(!r) return;
   const pdf = r.doc.output("datauristring").split(",")[1];
-  try { const res = await busy(btn, "Sending…", () => call("email", Object.assign({kind, filename:r.filename, pdf}, meta))); toast("Emailed to " + res.to);
+  try { const res = await busy(btn, "Sending…", () => call("email", Object.assign({kind, filename:r.filename, pdf}, meta))); toast(kind==="timesheet" ? (res.noEmail ? "Timesheet submitted ✓" : "Timesheet submitted – emailed to " + res.to) : "Emailed to " + res.to);
     if(kind==="timesheet"){ const n = new Date(), p2 = x => String(x).padStart(2,"0");
       (S.sent = S.sent||[]).push({who:meta.worker, date:meta.date, at: res.at || today()+"T"+p2(n.getHours())+":"+p2(n.getMinutes()), total:Number(meta.total)});
       if(S.view==="timesheet" && S.ts.worker===meta.worker && S.ts.date===meta.date) viewTimesheet(); }
@@ -2382,10 +2676,85 @@ function pdfButtons(prefix){
 function needPDF(){ if(!window.jspdf){ toast("PDF tool still loading – try again in a second."); return null; } return window.jspdf.jsPDF; }
 function fitText(doc, s, w){ s=String(s||""); if(doc.getTextWidth(s)<=w) return s; while(s.length && doc.getTextWidth(s+"…")>w) s=s.slice(0,-1); return s+"…"; }
 
-function timesheetPDF(worker, date){
+/* ---------- OFFICE: download-only account – every timesheet, by day or pay week ---------- */
+S.off = {mode:"week", date: today()};
+const offDone = () => lsGet("offDl", {}) || {};
+function offMark(keys){ const d = offDone(), at = new Date().toISOString(); keys.forEach(k => d[k] = at);
+  const cut = addDays(today(), -120); Object.keys(d).forEach(k => { if(k.split("|")[1] < cut) delete d[k]; }); lsSet("offDl", d); }
+function offCell(name, date){
+  const rows = tsRows(name, date); if(!rows.length) return null;
+  const {total} = tsLines(name, date), list = sentFor(name, date), last = list[list.length-1];
+  const lv = rows.filter(r => r.e.leave).map(r => ({rdo:"RDO", al:"Annual leave", sick:"Sick", ph:"Public hol"})[r.e.leave] || "Leave");
+  const changed = !!(last && last.total != null && Math.abs(last.total - Math.round(total*100)/100) > 0.004);
+  return {total, sent: last ? last.at.split("T")[1] : "", changed, leave: lv.length === rows.length ? lv[0] : "", done: !!offDone()[name + "|" + date]};
+}
+function offDownload(pairs, filename){
+  const jsPDF = needPDF(); if(!jsPDF) return;
+  if(!pairs.length){ toast("Nothing logged for those days."); return; }
+  const doc = new jsPDF({orientation:"landscape", unit:"mm", format:"a4"});
+  pairs.forEach(([n, d]) => timesheetPDF(n, d, doc));
+  downloadPDF({doc, filename}); offMark(pairs.map(([n, d]) => n + "|" + d));
+  toast(pairs.length === 1 ? "Downloaded" : `Downloaded ${pairs.length} timesheets in one PDF`); viewOffice();
+}
+function offPreview(name, date){
+  const c = offCell(name, date); if(!c) return;
+  const st = c.sent ? strip(c.changed ? "warn" : "ok", c.changed ? "alert" : "check", c.changed ? `<b>Changed after it was submitted at ${esc(c.sent)}</b>` : `<b>Submitted at ${esc(c.sent)}</b>`) : strip("warn", "clock", "<b>Not submitted yet</b><div class=\"sub\">These are the hours logged so far.</div>");
+  openModal(`<h3 style="margin-bottom:0">Timesheet</h3>${timesheetCheckHTML(name, date, true)}${st}
+    <div class="actions"><button id="opX">Close</button><button class="pri" id="opDl">${ic("dl",16)} Download PDF</button></div>`);
+  $("#opX").onclick = closeModal;
+  $("#opDl").onclick = () => { closeModal(); offDownload([[name, date]], `Timesheet ${name} ${date}.pdf`); };
+}
+function viewOffice(){
+  const o = S.off, week = o.mode === "week", days = week ? payPeriod(o.date) : [o.date];
+  const staff = (S.settings.workers||[]).map(w => w.name).sort((a,b) => a.localeCompare(b));
+  const grid = staff.map(n => ({n, cells: days.map(d => offCell(n, d))}));
+  const pairs = []; grid.forEach(g => g.cells.forEach((c, i) => { if(c) pairs.push([g.n, days[i]]); }));
+  const all = grid.flatMap(g => g.cells).filter(Boolean), tot = all.reduce((t, c) => t + c.total, 0);
+  const notSent = all.filter(c => !c.sent && !c.leave).length, changed = all.filter(c => c.changed).length, fresh = pairs.filter(([n, d]) => !offDone()[n + "|" + d]);
+  const label = week ? `${fmtLong(days[0]).slice(0,-5)} – ${fmtLong(days[6])}` : fmtLong(o.date);
+  $("#title").textContent = "Timesheets"; $("#backBtn").style.display = "none"; $("#logo").style.display = "";
+  $("#coName").textContent = (S.settings && S.settings.company) || "WR & EL Jones Electrical";
+  $("#topAct").innerHTML = `<button class="ghost" id="ofOut" style="color:#fff">Sign out</button>`;
+  $("#ofOut").onclick = signOut;
+  const cellHTML = (c, n, d) => {
+    if(!c) return `<div class="ofc none">–</div>`;
+    const sub = c.leave ? `<small class="lv">${esc(c.leave)}</small>` : c.changed ? `<small class="warn">Changed</small>` : c.sent ? `<small class="ok">✓ ${esc(c.sent)}</small>` : `<small class="warn">Not submitted</small>`;
+    return `<button class="ofc" data-oc="${esc(n)}|${d}" title="${esc(n)} · ${esc(fmtLong(d))}">${c.done ? `<span title="Downloaded">${ic("dl",13).replace("<svg", '<svg class="dl"')}</span>` : ""}<b>${hrs(c.total)}</b>${sub}</button>`;
+  };
+  const tbl = week ? `<div class="oftw"><table class="oft"><tr><th style="text-align:left;padding-left:10px">Name</th>${days.map(d => `<th class="${d===today()?"today":""}">${dayName(d).slice(0,3)}<br>${fmtDAU(d).slice(0,5)}</th>`).join("")}<th>Total</th></tr>
+      ${grid.map(g => { const t = g.cells.reduce((s, c) => s + (c ? c.total : 0), 0), has = g.cells.some(Boolean);
+        return `<tr><td class="nm">${has ? `<button data-ow="${esc(g.n)}" title="Download ${esc(g.n)}'s week">${esc(g.n)} ${ic("dl",14)}</button>` : esc(g.n)}</td>${g.cells.map((c, i) => `<td>${cellHTML(c, g.n, days[i])}</td>`).join("")}<td class="tot">${t ? hrs(t) + " h" : "–"}</td></tr>`; }).join("")}
+      <tr><td class="nm">Total</td>${days.map((d, i) => { const t = grid.reduce((s, g) => s + (g.cells[i] ? g.cells[i].total : 0), 0); return `<td class="tot">${t ? hrs(t) : "–"}</td>`; }).join("")}<td class="tot">${hrs(tot)} h</td></tr></table></div>`
+    : `<div class="oflist">${grid.map(g => { const c = g.cells[0];
+        return `<div class="card"><div class="grow"><b>${esc(g.n)}</b><div class="mute" style="font-size:13px">${c ? (c.leave ? esc(c.leave) : c.changed ? "Changed after submitting" : c.sent ? "Submitted " + esc(c.sent) : "Not submitted yet") + (c.done ? " · downloaded" : "") : "Nothing logged"}</div></div>
+          <b style="font-size:17px;min-width:50px;text-align:right">${c ? hrs(c.total) + " h" : "–"}</b>${c ? `<button data-oc="${esc(g.n)}|${o.date}">View</button><button data-od="${esc(g.n)}">${ic("dl",16)}</button>` : ""}</div>`; }).join("") || emptyHTML("users", "No staff yet", "")}</div>`;
+  $("#main").innerHTML = `
+    <div class="ofbar"><div class="seg">${[["week","Pay week"],["day","Day"]].map(([k,l]) => `<button data-om="${k}" class="${o.mode===k?"on":""}">${l}</button>`).join("")}</div>
+      <div class="ofnav"><button id="ofPrev" aria-label="Earlier">‹</button><b>${esc(label)}</b><button id="ofNext" aria-label="Later">›</button></div>
+      <button class="ghost" id="ofNow">${week ? "This week" : "Today"}</button><div class="grow"></div>
+      ${fresh.length && fresh.length < pairs.length ? `<button id="ofNew">${ic("dl",16)} New only (${fresh.length})</button>` : ""}
+      <button class="pri" id="ofAll" ${pairs.length ? "" : "disabled"}>${ic("dl",16)} Download all${pairs.length ? ` (${pairs.length})` : ""}</button></div>
+    <div class="ofsum"><div><b>${pairs.length}</b><span>timesheets</span></div><div><b>${hrs(tot)}</b><span>hours logged</span></div>
+      <div><b style="${notSent?"color:var(--ofw)":""}">${notSent}</b><span>not submitted yet</span></div><div><b style="${changed?"color:var(--ofw)":""}">${changed}</b><span>changed after submitting</span></div></div>
+    ${tbl}
+    <p class="mute" style="font-size:12.5px;margin-top:10px">Tap a day to see it. Download all puts every timesheet shown into one PDF, a page per person per day, sorted by name. ${ic("dl",12)} = already downloaded on this computer.</p>`;
+  document.querySelectorAll("[data-om]").forEach(b => b.onclick = () => { o.mode = b.dataset.om; viewOffice(); });
+  $("#ofPrev").onclick = () => { o.date = addDays(o.date, week ? -7 : -1); viewOffice(); };
+  $("#ofNext").onclick = () => { o.date = addDays(o.date, week ? 7 : 1); viewOffice(); };
+  $("#ofNow").onclick = () => { o.date = today(); viewOffice(); };
+  const fname = week ? `Timesheets ${days[0]} to ${days[6]}.pdf` : `Timesheets ${o.date}.pdf`;
+  $("#ofAll").onclick = () => offDownload(pairs, fname);
+  if($("#ofNew")) $("#ofNew").onclick = () => offDownload(fresh, fname.replace(".pdf", " (new).pdf"));
+  document.querySelectorAll("[data-oc]").forEach(b => b.onclick = () => { const [n, d] = b.dataset.oc.split("|"); offPreview(n, d); });
+  document.querySelectorAll("[data-ow]").forEach(b => b.onclick = () => offDownload(pairs.filter(p => p[0] === b.dataset.ow), `Timesheets ${b.dataset.ow} ${days[0]} to ${days[6]}.pdf`));
+  document.querySelectorAll("[data-od]").forEach(b => b.onclick = () => offDownload([[b.dataset.od, o.date]], `Timesheet ${b.dataset.od} ${o.date}.pdf`));
+}
+
+function timesheetPDF(worker, date, into){       // into: add the pages to this document (Download all)
   const jsPDF = needPDF(); if(!jsPDF) return;
   const {lines} = tsLines(worker, date);
-  const doc = new jsPDF({orientation:"landscape", unit:"mm", format:"a4"});
+  const doc = into || new jsPDF({orientation:"landscape", unit:"mm", format:"a4"});
+  if(into && into.__n) doc.addPage(); if(into) into.__n = (into.__n||0) + 1;
   const X0 = 12, W = 273, tw = TS_COLS.reduce((s,c)=>s+c[1],0);
   const cw = TS_COLS.map(c=>c[1]/tw*W);
   const cx = []; cw.reduce((x,w,i)=>(cx[i]=x, x+w), X0);
@@ -2886,11 +3255,13 @@ function pushSetupDialog(){
 function goFromUrl(){
   const q = new URLSearchParams(location.search);
   if(q.get("go")==="timesheet"){ S.view="timesheet"; S.jobId=null; S.ts.worker = S.me.name; S.ts.date = today(); history.replaceState(null, "", location.pathname); }
+  if(q.get("go")==="chat"){ S.view = "team"; S.teamTab = "chat"; S.chatOpen = q.get("ch") || null; history.replaceState(null, "", location.pathname); }
   if(q.get("go")==="notice"){ S.forceNotice = true; history.replaceState(null, "", location.pathname); }
   if(q.get("go")==="tickets"){ S.view="settings"; S.jobId=null; S.goTickets = true; history.replaceState(null, "", location.pathname); }
 }
 if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => {
   if(e.data && e.data.go==="timesheet" && S.me){ S.view="timesheet"; S.jobId=null; S.ts.worker=S.me.name; S.ts.date=today(); render(true); }
+  if(e.data && e.data.go==="chat" && S.me){ S.view = "team"; S.teamTab = "chat"; S.chatOpen = e.data.ch || null; chatSync(); render(true); }
   if(e.data && e.data.go==="notice" && S.me){ showNotice(true); }
   if(e.data && e.data.go==="tickets" && S.me){ S.view="settings"; S.jobId=null; S.goTickets = true; render(true); }
 });
@@ -2899,7 +3270,7 @@ if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("messa
 const TICKET_TYPES = ["A-grade electrical licence","White card","EWP licence","LVR / CPR","First aid","Driver's licence","Working at heights","Confined space","Forklift licence","Test and tag","Asbestos awareness","Working with children check"];
 function tkLeft(t){ return daysBetween(today(), t.expiry); }
 function tkBadge(t){ const k = tkLeft(t);
-  const [bg, fg, txt] = k < 0 ? ["rgba(200,40,40,.14)","#b02020","Expired"] : k <= 60 ? ["rgba(200,140,0,.15)","#9a6a00", k === 0 ? "Expires today" : k + " days left"] : ["rgba(31,111,74,.14)","var(--acc)","Current"];
+  const [bg, fg, txt] = k < 0 ? ["rgba(200,40,40,.14)","var(--red)","Expired"] : k <= 60 ? ["rgba(200,140,0,.15)","var(--amb)", k === 0 ? "Expires today" : k + " days left"] : ["rgba(31,111,74,.14)","var(--acc)","Current"];
   return `<span style="align-self:center;flex:none;line-height:1.5;font-size:12px;font-weight:600;padding:2px 9px;border-radius:20px;background:${bg};color:${fg};white-space:nowrap">${txt}</span>`; }
 const tkRow = (t, who) => `<div class="list-item" data-tk="${esc(t.id)}"><div class="grow"><b>${esc(t.type)}</b>${who ? ` <span class="mute">· ${esc(t.worker)}</span>` : ""}<div class="mute" style="font-size:13px">Expires ${esc(fmtDAU(t.expiry))}${t.number ? " · No. " + esc(t.number) : ""}</div></div>${tkBadge(t)}</div>`;
 function ticketsCardHTML(){
@@ -2908,7 +3279,7 @@ function ticketsCardHTML(){
   return `<h2 id="tickets"><span>My tickets &amp; licences</span></h2>
     <div class="card" style="padding:2px 14px">${mine.length ? mine.map(t => tkRow(t)).join("") : emptyHTML("card", "No tickets yet", "Add your licence and tickets with their expiry dates – you’ll get a reminder 30 days and 7 days before one runs out.")}
       <div class="actions" style="margin:8px 0 12px"><button id="tkAdd">+ Add ticket</button></div></div>
-    ${S.isAdmin ? `<h2><span>Everyone’s tickets</span></h2><div class="card" style="padding:2px 14px">${others.length ? others.map(t => tkRow(t, true)).join("") : emptyHTML("users", "No one else’s tickets yet", "Workers add their own under Settings → My tickets.")}
+    ${S.isAdmin ? `<h2><span>Everyone’s tickets</span></h2><div class="card" style="padding:2px 14px">${others.length ? others.map(t => tkRow(t, true)).join("") : emptyHTML("users", "No one else’s tickets yet", "Workers add their own under Me → My tickets.")}
       <div class="actions" style="margin:8px 0 12px"><button id="tkAddFor">+ Add for someone</button></div>
       <div class="mute" style="font-size:12px;margin-bottom:12px">Sorted by expiry. Admins get a push notification listing anyone with a ticket expiring in 30 days, 7 days or today (needs reminders set up).</div></div>` : ""}`;
 }
@@ -2984,14 +3355,14 @@ function settingSections(){
     {k:"company", t:"Company, email & phone list", i:"building", sub: esc(s.adminEmail || "Where timesheets go") + " · " + sharedContacts().length + " shared numbers"}
   ].concat(noJobs() ? [] : [{k:"orders", t:"Supplier orders", i:"truck", sub:"Import supplier orders onto jobs"}]);
 }
-const SEC_TITLE = k => ({notice:"Notice to everyone", tickets:"Tickets & licences", workers:"Workers", oncall:"On-call rosters", rdo:"RDOs & holidays", pay:"Pay & leave", reminders:"Reminders", company:"Company & email", orders:"Supplier orders"})[k] || "Settings";
+const SEC_TITLE = k => ({notice:"Notice to everyone", tickets:"Tickets & licences", workers:"Workers", oncall:"On-call rosters", rdo:"RDOs & holidays", pay:"Pay & leave settings", reminders:"Reminders", company:"Company & email", orders:"Supplier orders"})[k] || "Settings";
 function showSec(k){
   S.setSec = k || null;
   document.querySelectorAll("#main section[data-sec]").forEach(x => x.style.display = x.dataset.sec === S.setSec ? "" : "none");
   if($("#setHome")) $("#setHome").style.display = S.setSec ? "none" : "";
   const meCard = $("#main > .card"); if(meCard && $("#setHome")) meCard.style.display = S.setSec ? "none" : "";
   if($("#setSave")) $("#setSave").style.display = S.setSec && S.setSec !== "tickets" && S.setSec !== "notice" ? "" : "none";
-  $("#title").textContent = S.setSec ? SEC_TITLE(S.setSec) : "Settings";
+  $("#title").textContent = S.setSec ? SEC_TITLE(S.setSec) : "Me";
   $("#backBtn").style.display = S.setSec ? "" : "none"; $("#logo").style.display = S.setSec ? "none" : "";
   window.scrollTo(0, 0);
 }
@@ -3015,7 +3386,7 @@ function bindSections(){
 }
 /* ---------- SETTINGS ---------- */
 function viewSettings(keepBase){
-  $("#title").textContent = "Settings";
+  $("#title").textContent = "Me";
   const s = S.settings;
   const me = `<div class="card"><div class="row"><div class="grow">Signed in as <b>${esc(S.me && S.me.name)}</b>${S.isAdmin?` <span class="pill">Admin</span>`:""}</div><button id="sPin" class="ghost">Change PIN</button><button id="sOut">Sign out</button></div></div>`;
   if(!S.isAdmin){
@@ -3028,7 +3399,7 @@ function viewSettings(keepBase){
       <label>My van rego</label><input id="myRego" value="${esc(mine.rego||"")}" style="text-transform:uppercase" autocapitalize="characters" placeholder="e.g. 2DB9KV">
       <div class="mute" style="font-size:12px;margin-top:4px">Filled in for you each time you add hours.</div>
       <label>My RDO group</label>${rdoSelect("myGrp", mine.rdoGroup)}
-      <div class="mute" style="font-size:12px;margin-top:4px">Your group’s RDOs show on the Leave calendar and timesheet.</div>
+      <div class="mute" style="font-size:12px;margin-top:4px">Your group’s RDOs show on the Calendar and timesheet.</div>
       <div class="actions"><button class="pri" id="mySave">Save my details</button></div></div>
       <div id="tkWrap">${ticketsCardHTML()}</div>
       <div class="card"><div class="mute">Timesheets are emailed to</div><div><b>${esc(s.adminEmail||"(not set)")}</b></div><p class="mute">Only an admin can change other settings, workers and PINs.</p></div>` + verLine() + phoneCardHTML();
@@ -3044,12 +3415,12 @@ function viewSettings(keepBase){
     };
     return;
   }
-  if(!keepBase) S.wBase = clone(s.workers||[]);   // the Workers list as this page first showed it
+  if(!keepBase) S.wBase = clone(wEdit());   // the Workers list as this page first showed it
   const SECS = settingSections();
   $("#main").innerHTML = me + `<div id="setHome"><div class="card" style="padding:2px 14px">${SECS.map(x => `<div class="setrow" data-go="${x.k}"><div class="tile">${ic(x.i, 19)}</div><div class="grow"><b>${x.t}</b><div class="sub">${x.sub}</div></div>${ic("chev", 18)}</div>`).join("")}</div>${verLine()}</div>
     <section data-sec="notice"><div class="card">
       <label style="margin-top:0">Message</label>
-      <textarea id="ntText" rows="6" maxlength="1500" placeholder="e.g. New in the app: your on-call days now show on the Leave calendar. Tap a day to see who's on.">${esc(s.notice||"")}</textarea>
+      <textarea id="ntText" rows="6" maxlength="1500" placeholder="e.g. New in the app: your on-call days now show on the Calendar. Tap a day to see who's on.">${esc(s.notice||"")}</textarea>
       <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin-top:10px"><input type="checkbox" id="ntPush" style="width:auto"> Also send it as a push notification now</label>
       <div class="mute" style="font-size:12px;margin-top:6px">Everyone sees it as a pop-up once, the next time they open the app. Posting a new message replaces the old one and pops up again for everyone.</div>
       <div class="actions">${s.notice ? `<button class="danger" id="ntDel" style="margin-right:auto">Remove</button>` : ""}<button id="ntPrev">Preview</button><button class="pri" id="ntPost">Post notice</button></div>
@@ -3069,16 +3440,21 @@ function viewSettings(keepBase){
       <label style="margin-top:0">Send timesheets to</label><input id="sAdm" type="email" value="${esc(s.adminEmail)}">
       <label>Send job sheets to</label><input id="sJob" type="email" value="${esc(s.jobEmail)}" placeholder="Same as timesheets">
       <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400"><input type="checkbox" id="sCc" style="width:auto" ${s.ccWorker!==false?"checked":""}> Send the worker a copy (to their work email)</label>
-      <label>Send from address (optional)</label><input id="sFrom" type="email" value="${esc(s.fromAlias)}" placeholder="e.g. timesheets@ your domain">
-      <div class="mute" style="margin-top:6px">Leave blank to send from the Google account that runs this app. A different address only works once it has been added to that Gmail account as a "Send mail as" address. Replies always go to the worker's own email.</div>
+      <input id="sFrom" type="hidden" value="${esc(s.fromAlias||"")}">
+    </div>
+    <div class="card"><b>Timesheet emails</b>
+      <label style="display:flex;gap:10px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin-top:8px"><input type="checkbox" id="sTsEm" style="width:auto" ${s.tsEmailOff?"":"checked"}> Email each timesheet to the office</label>
+      <div class="mute" style="font-size:12.5px;margin-top:4px">Untick to stop the emails. Workers still tap <b>Submit timesheet</b> so the office can see it's done (with the time), and the office downloads the PDFs from the app – sign in with an Office account, or Download on any timesheet. Weekly hours and job sheets still email.</div>
+      <input type="hidden" id="sMv" value="gmail"><input type="hidden" id="sMF" value="${esc(s.mailFrom||"")}">
+      <label>Send from name</label><input id="sMN" value="${esc(s.mailFromName||"Jones Timesheets")}">
+      <div class="mute" style="font-size:12px;margin-top:4px">Emails come from the Google account that runs the app (Gmail), shown with this name. Reply goes to the worker.</div>
+      <div class="actions"><button type="button" id="sMT">Send a test email</button></div>
     </div>
         <div class="card"><label style="margin-top:0">Business name</label><input id="sCo" value="${esc(s.company)}">
     <label>App access code</label><input id="sAc" value="${esc(s.accessCode||"jones1898")}" autocapitalize="off" autocorrect="off" spellcheck="false">
     <div class="mute">Typed once on each phone before the list of names shows. If you change it, everyone types the new one next time they open the app.</div>
     <div class="grid2"><div><label>Usual lunch start</label><input id="sLuS" type="text" data-time inputmode="none" autocomplete="off" placeholder="--:--" value="${esc(s.lunchStart||"12:00")}"></div><div><label>Usual lunch finish</label><input id="sLuF" type="text" data-time inputmode="none" autocomplete="off" placeholder="--:--" value="${esc(s.lunchFinish||"12:30")}"></div></div>
     <div class="mute" style="margin-top:6px">Filled in for each person's day – they change it if lunch was different, or tick "No lunch taken".</div>
-    <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400"><input type="checkbox" id="sShowJobs" style="width:auto" ${s.showJobs?"checked":""}> Show Jobs &amp; Products tabs</label>
-    <div class="mute">Off = a timesheet app: just Timesheet, Pay, Leave and Settings for everyone. Job cards and products are kept in the sheet if you turn it back on.</div>
     <div ${noJobs() ? 'style="display:none"' : ""}><label>Usual supplier</label><input id="sSup" value="${esc(s.supplier||"")}" placeholder="Pre-selected when adding materials">
     <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400"><input type="checkbox" id="sPr" style="width:auto" ${s.showPrices?"checked":""}> Show prices</label>
     <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400"><input type="checkbox" id="sTso" style="width:auto" ${s.tsOnly?"checked":""}> Timesheets only for workers</label>
@@ -3105,19 +3481,23 @@ function viewSettings(keepBase){
     <div class="row" style="gap:8px"><div style="flex:1"><label>Annual</label><input id="sOfA" type="number" inputmode="decimal" step="1" min="0" value="${esc(s.offAlDays==null?25:s.offAlDays)}"></div>
       <div style="flex:1"><label>Sick</label><input id="sOfS" type="number" inputmode="decimal" step="1" min="0" value="${esc(s.offSickDays==null?10:s.offSickDays)}"></div>
       <div style="flex:1"><label>RDO</label><input id="sOfR" type="number" inputmode="decimal" step="1" min="0" value="${esc(s.offRdoDays==null?13:s.offRdoDays)}"></div></div>
+    <div class="row" style="gap:8px"><div style="flex:1"><label>Offshore leave day (h)</label><input id="sOfDH" type="number" inputmode="decimal" step="0.5" min="1" max="24" value="${esc(s.offDayHours==null?12:s.offDayHours)}"></div>
+      <div style="flex:1"><label>of which normal (h)</label><input id="sOfON" type="number" inputmode="decimal" step="0.5" min="0" max="24" value="${esc(s.offOrdH==null?8:s.offOrdH)}"></div>
+      <div style="flex:1"><label>Licence $/h</label><input id="sOfLA" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(s.offAllowHr==null?1.4:s.offAllowHr)}"></div></div>
+    <div class="mute" style="font-size:12px;margin-top:4px">An offshore annual or sick leave day is paid as this many hours at the worker’s offshore rate – the normal hours at ×1 and the rest at double time, plus leave loading on annual leave and the electricians licence allowance on every hour (as on the payslip). Offshore leave also builds up in days of this length.</div>
     <label>Week starts on (pay week)</label><select id="sPWk">${["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map((d,i)=>`<option value="${i}" ${Number(s.payWeekStart==null?2:s.payWeekStart)===i?"selected":""}>${d}</option>`).join("")}</select>
     </div></section>
     <section data-sec="rdo">
     <div class="card">
       <label style="margin-top:0">Company holidays / shutdowns</label>
       <textarea id="sShut" rows="3" placeholder="18/12/2026 - 04/01/2027 Christmas shutdown">${esc(shutdownList(s.shutdowns).map(x => fmtDAU(x.from) + " - " + fmtDAU(x.to) + " " + x.name).join("\n"))}</textarea>
-      <div class="mute" style="font-size:12px;margin-top:4px">One period a line: first day – last day, then a name. Shown on everyone’s Leave calendar, with a one-tap “Fill in as annual leave” on each work day. No timesheet reminders go out. Set who’s on call each day under <b>On-call rosters → Holiday on call</b>.</div>
+      <div class="mute" style="font-size:12px;margin-top:4px">One period a line: first day – last day, then a name. Shown on everyone’s Calendar, with a one-tap “Fill in as annual leave” on each work day. No timesheet reminders go out. Set who’s on call each day under <b>On-call rosters → Holiday on call</b>.</div>
       <div id="sShutChk" class="mute" style="font-size:12px;margin-top:6px"></div>
     </div>
     <div class="card">
       ${["1","2"].map(g => `<div class="grid2"><div><label ${g==="1"?'style="margin-top:0"':""}>RDO group ${g} name</label><input id="sRn${g}" value="${esc(rdoName(g))}"></div><div><label ${g==="1"?'style="margin-top:0"':""}>&nbsp;</label><div class="mute" style="padding:9px 0;font-size:13px">${((n) => n + (n === 1 ? " person" : " people"))((s.workers||[]).filter(w => w.rdoGroup === g).length)}</div></div></div>
       <textarea id="sRdo${g==="1"?"":"2"}" rows="4" placeholder="14/12/2026&#10;11/01/2027">${esc(dayList(s[rdoKey(g)]).map(x => fmtDAU(x.date) + (x.name ? " " + x.name : "")).join("\n"))}</textarea>`).join("")}
-      <div class="mute" style="font-size:12px;margin-top:4px">One date a line (dd/mm/yyyy), a note after it is optional. Each worker picks their group in Settings → My details (or set it in Workers below). They see their group’s RDOs on the Leave calendar and get a one-tap “Fill in as RDO” on the day, and they get no timesheet reminder that day. ${(s.workers||[]).filter(w => !w.rdoGroup).length} people haven’t picked a group yet.</div>
+      <div class="mute" style="font-size:12px;margin-top:4px">One date a line (dd/mm/yyyy), a note after it is optional. Each worker picks their group in Me → My details (or set it in Workers below). They see their group’s RDOs on the Calendar and get a one-tap “Fill in as RDO” on the day, and they get no timesheet reminder that day. ${(s.workers||[]).filter(w => !w.rdoGroup).length} people haven’t picked a group yet.</div>
       <label>Public holidays</label>
       <textarea id="sHol" rows="6">${esc(dayList(s.holidays).map(x => fmtDAU(x.date) + " " + x.name).join("\n"))}</textarea>
       <div class="mute" style="font-size:12px;margin-top:4px">Victorian public holidays for 2026–27 are filled in. Change or add any here (e.g. a local show day). Leave the box empty and save to put the official list back.</div>
@@ -3143,13 +3523,14 @@ function viewSettings(keepBase){
     </div>`).join("")}
     </section>
     <section data-sec="workers">
-    <div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="mute">${(s.workers||[]).length} people</div><button id="addW">+ Add worker</button></div>
-    ${(s.workers||[]).map((w,i)=>`<div class="card" data-w="${i}">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><div class="mute">${(s.workers||[]).length} people${(S.officeW||[]).length ? ` + ${(S.officeW||[]).length} office` : ""}</div><button id="addW">+ Add worker</button></div>
+    ${wEdit().map((w,i)=>`<div class="card" data-w="${i}">
       <div class="grid2"><div><label style="margin-top:0">Name</label><input value="${esc(w.name)}" data-f="name"></div><div><label style="margin-top:0">Vehicle rego</label><input value="${esc(w.rego)}" data-f="rego" style="text-transform:uppercase"></div></div>
       <label>Mobile</label><input type="tel" inputmode="tel" value="${esc(w.phone||"")}" data-f="phone" placeholder="0400 123 456">
       <div class="grid2"><div><label>Work email</label><input type="email" value="${esc(w.email)}" data-f="email" placeholder="Replies and copies go here"></div><div><label>RDO group</label>${rdoSelect("", w.rdoGroup||"", 'data-f="rdoGroup"')}</div></div>
       <div class="grid2"><div><label>PIN</label><input value="${esc(w.pin)}" data-f="pin" inputmode="numeric"></div>
-      <div><label>&nbsp;</label><label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:15px;color:var(--ink);font-weight:400;margin:0;padding:9px 0"><input type="checkbox" data-f="admin" style="width:auto" ${w.admin?"checked":""}> Admin</label></div></div>
+      <div><label>Access</label><select data-f="access">${[["worker","Worker"],["admin","Admin"],["office","Office – download only"]].map(([v,l]) => `<option value="${v}" ${(w.office?"office":w.admin?"admin":"worker")===v?"selected":""}>${l}</option>`).join("")}</select></div></div>
+      ${w.office ? `<div class="mute" style="font-size:12.5px;margin-top:6px">Signs in to a page that only shows everyone's timesheets to view and download. Not on rosters, chat or reminders.</div>` : ""}
       <div style="text-align:right"><button class="ghost danger" data-del="${i}">Remove</button></div></div>`).join("") || `<div class="card mute">No workers yet.</div>`}
 
     </section>
@@ -3162,6 +3543,10 @@ function viewSettings(keepBase){
     </section>
     <div class="savebar" id="setSave"><button class="pri" id="sSave">Save settings</button></div>`;
   bindSections(); bindNoticeAdmin();
+  $("#sMT").onclick = async e => { const b = e.currentTarget;
+    try { await busy(b, "Saving…", () => saveSettings(collectSettings())); const r = await busy(b, "Sending…", () => call("testMail", {}));
+      toast("Test sent – check " + r.to); $("#sMT").insertAdjacentHTML("afterend", `<div class="mute" style="font-size:12.5px;margin-top:6px">${esc("Last test: " + r.via + " → " + r.to)}</div>`); }
+    catch(err){ writeErr(err); } };
   $("#phImp").onclick = () => {
     openModal(`<h3>Import phone list</h3><div class="mute" style="font-size:13px">Paste one per line: a name then the number. Staff names fill in their number; anything else (After Hours, Honeywell…) goes on the shared list.</div>
       <textarea id="phTxt" rows="10" style="margin-top:8px" placeholder="Nick Poulios 0428 314 461&#10;After Hours 0418 171 912"></textarea>
@@ -3196,17 +3581,17 @@ function viewSettings(keepBase){
     shutdownList($("#sShut").value).forEach(x => { for(let d = x.from; d <= x.to; d = addDays(d, 1)) if(!(d in have)) have[d] = ""; });
     const names = (S.settings.workers||[]).map(w => w.name), days = Object.keys(have).sort();
     $("#sHocRows").innerHTML = days.length ? days.map(d => { const v = (names.find(n => n.toLowerCase() === String(have[d]).toLowerCase()) || have[d] || "");
-      return `<div class="row" style="padding:5px 0;border-top:1px solid var(--line)"><div style="width:96px;flex:none${[0,6].includes(parseD(d).getDay()) ? ";color:var(--mute)" : ""}"><b>${esc(dayName(d).slice(0,3))}</b> ${esc(fmtDAU(d).slice(0,5))}${holidayOn(d) ? `<div style="font-size:11px;color:#b23b28">${esc(holidayOn(d))}</div>` : ""}</div>
+      return `<div class="row" style="padding:5px 0;border-top:1px solid var(--line)"><div style="width:96px;flex:none${[0,6].includes(parseD(d).getDay()) ? ";color:var(--mute)" : ""}"><b>${esc(dayName(d).slice(0,3))}</b> ${esc(fmtDAU(d).slice(0,5))}${holidayOn(d) ? `<div style="font-size:11px;color:var(--phc)">${esc(holidayOn(d))}</div>` : ""}</div>
         <select data-hoc="${d}" style="padding:7px 8px"><option value="">Weekly roster${rosterWeeklyFor(d) ? " (" + esc(rosterWeeklyFor(d)) + ")" : ""}</option>${names.concat(v && !names.includes(v) ? [v] : []).map(n => `<option ${n===v?"selected":""}>${esc(n)}</option>`).join("")}</select></div>`; }).join("")
-      : `<div class="mute">Add your company holidays first (Settings → RDOs, holidays &amp; shutdowns).</div>`;
+      : `<div class="mute">Add your company holidays first (Me → RDOs, holidays &amp; shutdowns).</div>`;
     const sync = () => { $("#sHoc").value = [...document.querySelectorAll("[data-hoc]")].filter(x => x.value).map(x => fmtDAU(x.dataset.hoc) + " " + x.value).join("\n"); hocChk(); };
     document.querySelectorAll("[data-hoc]").forEach(x => x.onchange = sync); hocChk(); };
   $("#sShut").addEventListener("input", hocRows); hocRows();
   document.querySelectorAll("[data-rot]").forEach(b => b.onclick = () => { const r = Number(b.dataset.rot); rotationModal(r, () => ocChk(r)); });
  dayChk(); bindTickets();
   bindOrdersCard(); bindPhoneCard(); bindReminderCard();
-  $("#addW").onclick = () => { const st=collectSettings(); st.workers.push({name:"",rego:"",email:"",pin:"",admin:false,rdoGroup:"",phone:""}); S.settings=st; viewSettings(true); };
-  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ const st=collectSettings(); st.workers.splice(Number(b.dataset.del),1); S.settings=st; viewSettings(true); });
+  $("#addW").onclick = () => { const st=collectSettings(); st.workers.push({name:"",rego:"",email:"",pin:"",admin:false,rdoGroup:"",phone:""}); S.settings=st; splitWorkers(st.workers.slice(0,-1)); S.settings.workers.push(st.workers[st.workers.length-1]); viewSettings(true); };
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ const st=collectSettings(); st.workers.splice(Number(b.dataset.del),1); S.settings=st; splitWorkers(st.workers); viewSettings(true); });
   $("#sSave").onclick = async () => {
     const st = collectSettings(); st.workers = st.workers.filter(w=>w.name);
     if(!st.workers.some(w=>w.admin)){ toast("Keep at least one admin."); return; }
@@ -3218,7 +3603,7 @@ function viewSettings(keepBase){
 }
 function collectSettings(){
   const ws=[...document.querySelectorAll("[data-w]")].map(r=>({name:r.querySelector('[data-f=name]').value.trim(), rego:r.querySelector('[data-f=rego]').value.trim().toUpperCase(),
-    email:r.querySelector('[data-f=email]').value.trim(), pin:r.querySelector('[data-f=pin]').value.trim(), admin:r.querySelector('[data-f=admin]').checked, rdoGroup:r.querySelector('[data-f=rdoGroup]').value, phone:r.querySelector('[data-f=phone]').value.trim()}));
+    email:r.querySelector('[data-f=email]').value.trim(), pin:r.querySelector('[data-f=pin]').value.trim(), admin:r.querySelector('[data-f=access]').value==='admin', office:r.querySelector('[data-f=access]').value==='office', rdoGroup:r.querySelector('[data-f=rdoGroup]').value, phone:r.querySelector('[data-f=phone]').value.trim()}));
   const luS = $("#sLuS").value || "12:00", luF = $("#sLuF").value || "12:30";
   const ocOut = r => { const box = $("#sOcr" + (r===1?"":"2")); if(!box) return undefined;
     return dayList(box.value).map(x => fmtDAU(ocWeek(r, x.date)) + " " + (((S.settings.workers||[]).find(w => w.name.toLowerCase() === x.name.toLowerCase())||{}).name || x.name)).join("\n"); };
@@ -3226,8 +3611,8 @@ function collectSettings(){
   return Object.assign({fcmConfig:S.settings.fcmConfig||"", fcmVapid:S.settings.fcmVapid||"", workersBase:S.wBase||null,
     contacts: $("#sCon") ? $("#sCon").value.split("\n").map(l => l.trim()).filter(l => l.includes("|")).join("\n") : undefined, holidays: dl("sHol"), rdoDates: dl("sRdo"), rdoDates2: dl("sRdo2"), onCallRoster: ocOut(1), onCallRoster2: ocOut(2),
     shutdowns: $("#sShut") ? shutdownList($("#sShut").value).map(x => fmtDAU(x.from) + " - " + fmtDAU(x.to) + " " + x.name).join("\n") : undefined,
-    holOnCall: $("#sHoc") ? dayList($("#sHoc").value).map(x => fmtDAU(x.date) + (x.name ? " " + (((S.settings.workers||[]).find(w => w.name.toLowerCase() === x.name.toLowerCase())||{}).name || x.name) : "")).join("\n") : undefined, onCallName2: $("#sOcN2") ? ($("#sOcN2").value.trim() || "Honeywell") : undefined, rdoName1: $("#sRn1") ? ($("#sRn1").value.trim() || "Group 1") : undefined, rdoName2: $("#sRn2") ? ($("#sRn2").value.trim() || "Group 2") : undefined, phRate: $("#sPhX") ? (Number($("#sPhX").value)||2.5) : undefined}, {company:$("#sCo").value.trim(), accessCode:($("#sAc") && $("#sAc").value.trim()) || S.settings.accessCode || "jones1898", lunchStart:luS, lunchFinish:luF, lunch:Math.max(0, (mins(luF)||0)-(mins(luS)||0)), ordinaryHours:Number($("#sOrd").value)||38, otAfter:($("#sOtA").value===""?8:Number($("#sOtA").value)), otT15:($("#sOtB").value===""?2:Number($("#sOtB").value)), payToolHr:Number($("#sPTool").value)||0, payTravelDay:Number($("#sPTrav").value)||0, payIoa:$("#sPIoa").value===""?"":Number($("#sPIoa").value), payIoaUnit:$("#sPIoaU").value, payLoading:Number($("#sPLoad").value)||0, paySuper:Number($("#sPSup").value)||0, payWeekStart:Number($("#sPWk").value), leaveAlDays:$("#sLvA").value===""?20:Number($("#sLvA").value), leaveSickDays:$("#sLvS").value===""?10:Number($("#sLvS").value), leaveRdoDays:$("#sLvR").value===""?13:Number($("#sLvR").value), offAlDays:$("#sOfA").value===""?25:Number($("#sOfA").value), offSickDays:$("#sOfS").value===""?10:Number($("#sOfS").value), offRdoDays:$("#sOfR").value===""?13:Number($("#sOfR").value), supplier:$("#sSup").value.trim(),
-    adminEmail:$("#sAdm").value.trim(), jobEmail:$("#sJob").value.trim(), fromAlias:$("#sFrom").value.trim(), ccWorker:$("#sCc").checked, showPrices:$("#sPr").checked, tsOnly:$("#sTso").checked, showJobs:$("#sShowJobs").checked, emailQuery: ($("#oQ") && $("#oQ").value.trim()) || S.settings.emailQuery || "", workers:ws}, readReminderSettings());
+    holOnCall: $("#sHoc") ? dayList($("#sHoc").value).map(x => fmtDAU(x.date) + (x.name ? " " + (((S.settings.workers||[]).find(w => w.name.toLowerCase() === x.name.toLowerCase())||{}).name || x.name) : "")).join("\n") : undefined, onCallName2: $("#sOcN2") ? ($("#sOcN2").value.trim() || "Honeywell") : undefined, rdoName1: $("#sRn1") ? ($("#sRn1").value.trim() || "Group 1") : undefined, rdoName2: $("#sRn2") ? ($("#sRn2").value.trim() || "Group 2") : undefined, phRate: $("#sPhX") ? (Number($("#sPhX").value)||2.5) : undefined}, {company:$("#sCo").value.trim(), accessCode:($("#sAc") && $("#sAc").value.trim()) || S.settings.accessCode || "jones1898", lunchStart:luS, lunchFinish:luF, lunch:Math.max(0, (mins(luF)||0)-(mins(luS)||0)), ordinaryHours:Number($("#sOrd").value)||38, otAfter:($("#sOtA").value===""?8:Number($("#sOtA").value)), otT15:($("#sOtB").value===""?2:Number($("#sOtB").value)), payToolHr:Number($("#sPTool").value)||0, payTravelDay:Number($("#sPTrav").value)||0, payIoa:$("#sPIoa").value===""?"":Number($("#sPIoa").value), payIoaUnit:$("#sPIoaU").value, payLoading:Number($("#sPLoad").value)||0, paySuper:Number($("#sPSup").value)||0, payWeekStart:Number($("#sPWk").value), leaveAlDays:$("#sLvA").value===""?20:Number($("#sLvA").value), leaveSickDays:$("#sLvS").value===""?10:Number($("#sLvS").value), leaveRdoDays:$("#sLvR").value===""?13:Number($("#sLvR").value), offAlDays:$("#sOfA").value===""?25:Number($("#sOfA").value), offSickDays:$("#sOfS").value===""?10:Number($("#sOfS").value), offRdoDays:$("#sOfR").value===""?13:Number($("#sOfR").value), offDayHours:Number($("#sOfDH").value)||12, offOrdH:$("#sOfON").value===""?8:Number($("#sOfON").value), offAllowHr:$("#sOfLA").value===""?1.4:Number($("#sOfLA").value), supplier:$("#sSup").value.trim(),
+    adminEmail:$("#sAdm").value.trim(), tsEmailOff: $("#sTsEm") ? !$("#sTsEm").checked : !!S.settings.tsEmailOff, jobEmail:$("#sJob").value.trim(), fromAlias:$("#sFrom").value.trim(), mailVia:$("#sMv").value, mailFrom:($("#sMF").value||"").trim(), mailFromName:$("#sMN").value.trim() || "Jones Timesheets", ccWorker:$("#sCc").checked, showPrices:$("#sPr").checked, tsOnly:$("#sTso").checked,  emailQuery: ($("#oQ") && $("#oQ").value.trim()) || S.settings.emailQuery || "", workers:ws}, readReminderSettings());
 }
 
 </script>
