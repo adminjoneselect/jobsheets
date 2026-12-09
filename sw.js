@@ -45,7 +45,7 @@ self.addEventListener("notificationclick", e => {
   const url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({type: "window", includeUncontrolled: true});
-    for (const c of all) if (c.url.startsWith(self.registration.scope)) { c.postMessage({go: new URL(url).searchParams.get("go") || "timesheet", ch: new URL(url).searchParams.get("ch") || ""}); return c.focus(); }
+    for (const c of all) if (c.url.startsWith(self.registration.scope)) { c.postMessage({go: new URL(url).searchParams.get("go") || "timesheet", ch: new URL(url).searchParams.get("ch") || "", d: new URL(url).searchParams.get("d") || ""}); return c.focus(); }
     return self.clients.openWindow(url);
   })());
 });

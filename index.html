@@ -48,7 +48,7 @@ table.oft{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}
 .oft tr:last-child td{border-bottom:0}
 .ofc{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;min-height:48px;padding:5px 4px;border-radius:9px;line-height:1.2}
 .ofc:hover{background:var(--acc2)}.ofc b{font-size:15.5px}.ofc small{display:block;font-size:11.5px;font-weight:600;margin-top:2px}
-.ofc.none{color:var(--mute);cursor:default}.ofc.none:hover{background:none}
+.ofc.none{color:var(--mute)}div.ofc.none{cursor:default}div.ofc.none:hover{background:none}
 :root{--ofw:#a8650a}@media (prefers-color-scheme:dark){:root{--ofw:#f6c96a}}
 .ofc .ok{color:var(--acc)}.ofc .warn{color:var(--ofw)}.ofc .lv{color:var(--mute)}
 .ofc{position:relative}.ofc svg.dl{position:absolute;top:5px;right:6px;opacity:.55}
@@ -284,7 +284,7 @@ document.addEventListener("click", e => { const t = e.target; if(t && t.closest 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2400); }
-const APP_VERSION = "2026.12.09.10";   // must match APP_VERSION in Code.gs
+const APP_VERSION = "2026.12.10.1";   // must match APP_VERSION in Code.gs
 const verNum = v => String(v||"0").split(".").map(n=>parseInt(n,10)||0);
 const verCmp = (a,b) => { const x=verNum(a), y=verNum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d; } return 0; };
 /* compare this page with the Google script after each load */
@@ -2686,13 +2686,28 @@ function offCell(name, date){
   const {total} = tsLines(name, date), list = sentFor(name, date), last = list[list.length-1];
   const lv = rows.filter(r => r.e.leave).map(r => ({rdo:"RDO", al:"Annual leave", sick:"Sick", ph:"Public hol"})[r.e.leave] || "Leave");
   const changed = !!(last && last.total != null && Math.abs(last.total - Math.round(total*100)/100) > 0.004);
-  return {total, sent: last ? last.at.split("T")[1] : "", changed, leave: lv.length === rows.length ? lv[0] : "", done: !!offDone()[name + "|" + date]};
+  return {total, sent: last ? last.at.split("T")[1] : "", changed, ok: !!last && !changed, leave: lv.length === rows.length ? lv[0] : "", done: !!offDone()[name + "|" + date]};
 }
+/* Two timesheets to an A4 page: each landscape timesheet drawn at 71% into the top or bottom half of a portrait page.
+   The drawing code doesn't change – this stands in for the PDF and scales everything it draws. */
+function twoUpDoc(real){
+  const s = 210/297, H = 148.5; let k = 0;
+  const X = x => x*s, Y = y => (k%2)*H + y*s;
+  return { __n: 0,
+    addPage(){ k++; if(k%2 === 0) real.addPage(); },
+    rect(x,y,w,h){ real.rect(X(x), Y(y), w*s, h*s); }, line(a,b,c,d){ real.line(X(a), Y(b), X(c), Y(d)); },
+    text(t,x,y,o){ real.text(t, X(x), Y(y), o); }, setFont(...a){ real.setFont(...a); },
+    setFontSize(n){ real.setFontSize(n*s); }, setLineWidth(w){ real.setLineWidth(w*s); },
+    getTextWidth(t){ return real.getTextWidth(t)/s; }, splitTextToSize(t,w){ return real.splitTextToSize(t, w*s); } };
+}
+const offPer = () => lsGet("offPer", 2) === 1 ? 1 : 2;
 function offDownload(pairs, filename){
   const jsPDF = needPDF(); if(!jsPDF) return;
-  if(!pairs.length){ toast("Nothing logged for those days."); return; }
-  const doc = new jsPDF({orientation:"landscape", unit:"mm", format:"a4"});
-  pairs.forEach(([n, d]) => timesheetPDF(n, d, doc));
+  if(!pairs.length){ toast("Nothing submitted for those days yet."); return; }
+  const two = offPer() === 2 && pairs.length > 1;
+  const doc = new jsPDF({orientation: two ? "portrait" : "landscape", unit:"mm", format:"a4", compress:true});
+  const into = two ? twoUpDoc(doc) : doc;
+  pairs.forEach(([n, d]) => timesheetPDF(n, d, into));
   downloadPDF({doc, filename}); offMark(pairs.map(([n, d]) => n + "|" + d));
   toast(pairs.length === 1 ? "Downloaded" : `Downloaded ${pairs.length} timesheets in one PDF`); viewOffice();
 }
@@ -2700,60 +2715,116 @@ function offPreview(name, date){
   const c = offCell(name, date); if(!c) return;
   const st = c.sent ? strip(c.changed ? "warn" : "ok", c.changed ? "alert" : "check", c.changed ? `<b>Changed after it was submitted at ${esc(c.sent)}</b>` : `<b>Submitted at ${esc(c.sent)}</b>`) : strip("warn", "clock", "<b>Not submitted yet</b><div class=\"sub\">These are the hours logged so far.</div>");
   openModal(`<h3 style="margin-bottom:0">Timesheet</h3>${timesheetCheckHTML(name, date, true)}${st}
-    <div class="actions"><button id="opX">Close</button><button class="pri" id="opDl">${ic("dl",16)} Download PDF</button></div>`);
+    ${c.ok || c.leave ? "" : `<p class="mute" style="font-size:12.5px;margin:8px 0 0">It can be downloaded once ${esc(name.split(" ")[0])} ${c.changed ? "submits it again" : "submits it"}.</p>`}
+    <div class="actions"><button id="opX">Close</button>${c.ok ? `<button class="pri" id="opDl">${ic("dl",16)} Download PDF</button>` : c.leave ? "" : `<button class="pri" id="opRm">${ic("bell",16)} Remind to submit</button>`}</div>`);
   $("#opX").onclick = closeModal;
-  $("#opDl").onclick = () => { closeModal(); offDownload([[name, date]], `Timesheet ${name} ${date}.pdf`); };
+  if($("#opDl")) $("#opDl").onclick = () => { closeModal(); offDownload([[name, date]], `Timesheet ${name} ${date}.pdf`); };
+  if($("#opRm")) $("#opRm").onclick = e => offSendRemind([{name, days:[date]}], e.currentTarget);
+}
+/* nothing logged in the app that day – the office can still nudge them */
+function offEmpty(name, date){
+  openModal(`<h3>${esc(name)}</h3><p class="mute" style="margin-top:-4px">${esc(fmtLong(date))}</p>
+    ${strip("info", "info", "<b>Nothing logged in the app</b><div class=\"sub\">If they do timesheets another way, there's nothing to do here.</div>")}
+    <div class="actions"><button id="oeX">Close</button><button class="pri" id="oeRm">${ic("bell",16)} Remind them</button></div>`);
+  $("#oeX").onclick = closeModal;
+  $("#oeRm").onclick = e => offSendRemind([{name, days:[date]}], e.currentTarget);
+}
+/* who the office is missing: hours logged but not submitted, or changed since. Days with nothing logged aren't chased –
+   the office checks the paper/emailed timesheets first, then the app for the rest. */
+function offActive(n, end){ const e = end > today() ? today() : end, cut = addDays(e, -30); return (S.hours||[]).some(h => h.worker === n && h.date >= cut && h.date <= e); }
+function offNeeds(staff, days){
+  return staff.map(n => {
+    const list = days.map(d => { const c = offCell(n, d);
+      return !c || c.leave ? null : c.changed ? {d, why:"changed"} : !c.sent ? {d, why:"not submitted"} : null; }).filter(Boolean);
+    return list.length ? {n, list} : null;
+  }).filter(Boolean);
+}
+function offRemind(need, label){
+  if(!need.length){ toast("Everyone's up to date for " + label + " ✓"); return; }
+  const day = d => dayName(d).slice(0,3) + " " + fmtDAU(d).slice(0,5);
+  openModal(`<h3>Remind about timesheets</h3><p class="mute" style="margin-top:-4px">${esc(label)} · sends a notification to each person ticked</p>
+    ${need.map((x, i) => `<label class="card" style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin:0 0 8px;text-transform:none;font-weight:400;color:var(--ink);font-size:14.5px;cursor:pointer">
+      <input type="checkbox" data-rm="${i}" checked style="width:auto;margin-top:3px"><div><b>${esc(x.n)}</b><div class="mute" style="font-size:13px">${x.list.map(y => `${day(y.d)} – ${y.why}`).join("<br>")}</div></div></label>`).join("")}
+    <div class="actions"><button id="rmX">Cancel</button><button class="pri" id="rmGo">${ic("bell",16)} Send reminders</button></div>`);
+  $("#rmX").onclick = closeModal;
+  $("#rmGo").onclick = async e => {
+    const items = need.filter((x, i) => $(`[data-rm="${i}"]`).checked).map(x => ({name: x.n, days: x.list.map(y => y.d)}));
+    if(!items.length){ toast("Tick at least one person."); return; }
+    offSendRemind(items, e.currentTarget);
+  };
+}
+async function offSendRemind(items, btn){
+    try { const r = await busy(btn, "Sending…", () => call("officeRemind", {items}));
+      const ok = r.results.filter(x => x.sent), no = r.results.filter(x => !x.sent);
+      if(items.length === 1 && ok.length === 1){ closeModal(); toast(`Reminder sent to ${ok[0].name} ✓`); return; }
+      openModal(`<h3>Reminders sent</h3>${ok.length ? strip("ok", "check", `<b>${ok.length} notified</b><div class="sub">${esc(ok.map(x => x.name).join(", "))}</div>`) : ""}
+        ${no.length ? strip("warn", "alert", `<b>${no.length} couldn't be notified</b><div class="sub">Notifications aren't turned on for their phone – give them a call.</div>`) +
+          no.map(x => `<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin:8px 0 0"><b class="grow">${esc(x.name)}</b>${x.phone ? `<a class="btn" href="tel:${esc(x.phone.replace(/\s/g,""))}">${ic("phone",15)} ${esc(x.phone)}</a>` : `<span class="mute">no number</span>`}</div>`).join("") : ""}
+        <div class="actions"><button class="pri" id="rmOk">Done</button></div>`);
+      $("#rmOk").onclick = closeModal;
+    } catch(err){ writeErr(err); }
 }
 function viewOffice(){
   const o = S.off, week = o.mode === "week", days = week ? payPeriod(o.date) : [o.date];
   const staff = (S.settings.workers||[]).map(w => w.name).sort((a,b) => a.localeCompare(b));
-  const grid = staff.map(n => ({n, cells: days.map(d => offCell(n, d))}));
-  const pairs = []; grid.forEach(g => g.cells.forEach((c, i) => { if(c) pairs.push([g.n, days[i]]); }));
+  const all0 = staff.map(n => ({n, cells: days.map(d => offCell(n, d))}));
+  const hidden = all0.filter(g => !g.cells.some(Boolean) && !offActive(g.n, days[days.length-1]));
+  const grid = o.everyone ? all0 : all0.filter(g => !hidden.includes(g));
+  const pairs = []; grid.forEach(g => g.cells.forEach((c, i) => { if(c && c.ok) pairs.push([g.n, days[i]]); }));   // only submitted, unchanged timesheets download
   const all = grid.flatMap(g => g.cells).filter(Boolean), tot = all.reduce((t, c) => t + c.total, 0);
   const notSent = all.filter(c => !c.sent && !c.leave).length, changed = all.filter(c => c.changed).length, fresh = pairs.filter(([n, d]) => !offDone()[n + "|" + d]);
+  const need = offNeeds(staff, days);
   const label = week ? `${fmtLong(days[0]).slice(0,-5)} – ${fmtLong(days[6])}` : fmtLong(o.date);
   $("#title").textContent = "Timesheets"; $("#backBtn").style.display = "none"; $("#logo").style.display = "";
   $("#coName").textContent = (S.settings && S.settings.company) || "WR & EL Jones Electrical";
   $("#topAct").innerHTML = `<button class="ghost" id="ofOut" style="color:#fff">Sign out</button>`;
   $("#ofOut").onclick = signOut;
   const cellHTML = (c, n, d) => {
-    if(!c) return `<div class="ofc none">–</div>`;
+    if(!c) return d <= today() ? `<button class="ofc none" data-oe="${esc(n)}|${d}" title="Nothing logged – tap to remind">–</button>` : `<div class="ofc none">–</div>`;
     const sub = c.leave ? `<small class="lv">${esc(c.leave)}</small>` : c.changed ? `<small class="warn">Changed</small>` : c.sent ? `<small class="ok">✓ ${esc(c.sent)}</small>` : `<small class="warn">Not submitted</small>`;
     return `<button class="ofc" data-oc="${esc(n)}|${d}" title="${esc(n)} · ${esc(fmtLong(d))}">${c.done ? `<span title="Downloaded">${ic("dl",13).replace("<svg", '<svg class="dl"')}</span>` : ""}<b>${hrs(c.total)}</b>${sub}</button>`;
   };
   const tbl = week ? `<div class="oftw"><table class="oft"><tr><th style="text-align:left;padding-left:10px">Name</th>${days.map(d => `<th class="${d===today()?"today":""}">${dayName(d).slice(0,3)}<br>${fmtDAU(d).slice(0,5)}</th>`).join("")}<th>Total</th></tr>
-      ${grid.map(g => { const t = g.cells.reduce((s, c) => s + (c ? c.total : 0), 0), has = g.cells.some(Boolean);
+      ${grid.map(g => { const t = g.cells.reduce((s, c) => s + (c ? c.total : 0), 0), has = g.cells.some(c => c && c.ok);
         return `<tr><td class="nm">${has ? `<button data-ow="${esc(g.n)}" title="Download ${esc(g.n)}'s week">${esc(g.n)} ${ic("dl",14)}</button>` : esc(g.n)}</td>${g.cells.map((c, i) => `<td>${cellHTML(c, g.n, days[i])}</td>`).join("")}<td class="tot">${t ? hrs(t) + " h" : "–"}</td></tr>`; }).join("")}
       <tr><td class="nm">Total</td>${days.map((d, i) => { const t = grid.reduce((s, g) => s + (g.cells[i] ? g.cells[i].total : 0), 0); return `<td class="tot">${t ? hrs(t) : "–"}</td>`; }).join("")}<td class="tot">${hrs(tot)} h</td></tr></table></div>`
     : `<div class="oflist">${grid.map(g => { const c = g.cells[0];
         return `<div class="card"><div class="grow"><b>${esc(g.n)}</b><div class="mute" style="font-size:13px">${c ? (c.leave ? esc(c.leave) : c.changed ? "Changed after submitting" : c.sent ? "Submitted " + esc(c.sent) : "Not submitted yet") + (c.done ? " · downloaded" : "") : "Nothing logged"}</div></div>
-          <b style="font-size:17px;min-width:50px;text-align:right">${c ? hrs(c.total) + " h" : "–"}</b>${c ? `<button data-oc="${esc(g.n)}|${o.date}">View</button><button data-od="${esc(g.n)}">${ic("dl",16)}</button>` : ""}</div>`; }).join("") || emptyHTML("users", "No staff yet", "")}</div>`;
+          <b style="font-size:17px;min-width:50px;text-align:right">${c ? hrs(c.total) + " h" : "–"}</b>${c ? `<button data-oc="${esc(g.n)}|${o.date}">View</button>` : ""}${c && c.ok ? `<button data-od="${esc(g.n)}" title="Download">${ic("dl",16)}</button>` : c && c.leave ? "" : o.date <= today() ? `<button data-or="${esc(g.n)}">${ic("bell",16)} Remind</button>` : ""}</div>`; }).join("") || emptyHTML("users", "No staff yet", "")}</div>`;
   $("#main").innerHTML = `
     <div class="ofbar"><div class="seg">${[["week","Pay week"],["day","Day"]].map(([k,l]) => `<button data-om="${k}" class="${o.mode===k?"on":""}">${l}</button>`).join("")}</div>
       <div class="ofnav"><button id="ofPrev" aria-label="Earlier">‹</button><b>${esc(label)}</b><button id="ofNext" aria-label="Later">›</button></div>
       <button class="ghost" id="ofNow">${week ? "This week" : "Today"}</button><div class="grow"></div>
       ${fresh.length && fresh.length < pairs.length ? `<button id="ofNew">${ic("dl",16)} New only (${fresh.length})</button>` : ""}
+      <button id="ofRem">${ic("bell",16)} Remind${need.length ? ` (${need.length})` : ""}</button>
+      <select id="ofPer" title="Timesheets per A4 page" style="width:auto;padding:8px 10px"><option value="2" ${offPer()===2?"selected":""}>2 per page</option><option value="1" ${offPer()===1?"selected":""}>1 per page</option></select>
       <button class="pri" id="ofAll" ${pairs.length ? "" : "disabled"}>${ic("dl",16)} Download all${pairs.length ? ` (${pairs.length})` : ""}</button></div>
-    <div class="ofsum"><div><b>${pairs.length}</b><span>timesheets</span></div><div><b>${hrs(tot)}</b><span>hours logged</span></div>
+    <div class="ofsum"><div><b>${pairs.length}</b><span>ready to download</span></div><div><b>${hrs(tot)}</b><span>hours logged</span></div>
       <div><b style="${notSent?"color:var(--ofw)":""}">${notSent}</b><span>not submitted yet</span></div><div><b style="${changed?"color:var(--ofw)":""}">${changed}</b><span>changed after submitting</span></div></div>
     ${tbl}
-    <p class="mute" style="font-size:12.5px;margin-top:10px">Tap a day to see it. Download all puts every timesheet shown into one PDF, a page per person per day, sorted by name. ${ic("dl",12)} = already downloaded on this computer.</p>`;
+    ${hidden.length ? `<p class="mute" style="font-size:12.5px;margin-top:10px">${o.everyone ? "Showing everyone." : `${hidden.length} ${hidden.length === 1 ? "person" : "people"} not using the app ${hidden.length === 1 ? "isn't" : "aren't"} shown (nothing logged in the last 30 days).`} <a href="#" id="ofEvery">${o.everyone ? "Hide them" : "Show everyone"}</a></p>` : ""}
+    <p class="mute" style="font-size:12.5px;margin-top:10px">Tap a day to see it. Only submitted timesheets download – tap one that isn't to view it and remind them. Download all puts every submitted timesheet into one PDF, sorted by name – two to an A4 page, or one per page (full size). ${ic("dl",12)} = already downloaded on this computer.</p>`;
   document.querySelectorAll("[data-om]").forEach(b => b.onclick = () => { o.mode = b.dataset.om; viewOffice(); });
   $("#ofPrev").onclick = () => { o.date = addDays(o.date, week ? -7 : -1); viewOffice(); };
   $("#ofNext").onclick = () => { o.date = addDays(o.date, week ? 7 : 1); viewOffice(); };
   $("#ofNow").onclick = () => { o.date = today(); viewOffice(); };
   const fname = week ? `Timesheets ${days[0]} to ${days[6]}.pdf` : `Timesheets ${o.date}.pdf`;
   $("#ofAll").onclick = () => offDownload(pairs, fname);
+  $("#ofRem").onclick = () => offRemind(need, label);
+  if($("#ofEvery")) $("#ofEvery").onclick = e => { e.preventDefault(); o.everyone = !o.everyone; viewOffice(); };
+  $("#ofPer").onchange = e => lsSet("offPer", Number(e.target.value));
   if($("#ofNew")) $("#ofNew").onclick = () => offDownload(fresh, fname.replace(".pdf", " (new).pdf"));
   document.querySelectorAll("[data-oc]").forEach(b => b.onclick = () => { const [n, d] = b.dataset.oc.split("|"); offPreview(n, d); });
   document.querySelectorAll("[data-ow]").forEach(b => b.onclick = () => offDownload(pairs.filter(p => p[0] === b.dataset.ow), `Timesheets ${b.dataset.ow} ${days[0]} to ${days[6]}.pdf`));
+  document.querySelectorAll("[data-oe]").forEach(b => b.onclick = () => { const [n, d] = b.dataset.oe.split("|"); offEmpty(n, d); });
+  document.querySelectorAll("[data-or]").forEach(b => b.onclick = e => offSendRemind([{name: b.dataset.or, days:[o.date]}], e.currentTarget));
   document.querySelectorAll("[data-od]").forEach(b => b.onclick = () => offDownload([[b.dataset.od, o.date]], `Timesheet ${b.dataset.od} ${o.date}.pdf`));
 }
 
 function timesheetPDF(worker, date, into){       // into: add the pages to this document (Download all)
   const jsPDF = needPDF(); if(!jsPDF) return;
   const {lines} = tsLines(worker, date);
-  const doc = into || new jsPDF({orientation:"landscape", unit:"mm", format:"a4"});
+  const doc = into || new jsPDF({orientation:"landscape", unit:"mm", format:"a4", compress:true});
   if(into && into.__n) doc.addPage(); if(into) into.__n = (into.__n||0) + 1;
   const X0 = 12, W = 273, tw = TS_COLS.reduce((s,c)=>s+c[1],0);
   const cw = TS_COLS.map(c=>c[1]/tw*W);
@@ -3254,13 +3325,13 @@ function pushSetupDialog(){
 /* tapping a notification opens the timesheet */
 function goFromUrl(){
   const q = new URLSearchParams(location.search);
-  if(q.get("go")==="timesheet"){ S.view="timesheet"; S.jobId=null; S.ts.worker = S.me.name; S.ts.date = today(); history.replaceState(null, "", location.pathname); }
+  if(q.get("go")==="timesheet"){ S.view="timesheet"; S.jobId=null; S.ts.worker = S.me.name; S.ts.date = /^\d{4}-\d{2}-\d{2}$/.test(q.get("d")||"") ? q.get("d") : today(); history.replaceState(null, "", location.pathname); }
   if(q.get("go")==="chat"){ S.view = "team"; S.teamTab = "chat"; S.chatOpen = q.get("ch") || null; history.replaceState(null, "", location.pathname); }
   if(q.get("go")==="notice"){ S.forceNotice = true; history.replaceState(null, "", location.pathname); }
   if(q.get("go")==="tickets"){ S.view="settings"; S.jobId=null; S.goTickets = true; history.replaceState(null, "", location.pathname); }
 }
 if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => {
-  if(e.data && e.data.go==="timesheet" && S.me){ S.view="timesheet"; S.jobId=null; S.ts.worker=S.me.name; S.ts.date=today(); render(true); }
+  if(e.data && e.data.go==="timesheet" && S.me){ S.view="timesheet"; S.jobId=null; S.ts.worker=S.me.name; S.ts.date=/^\d{4}-\d{2}-\d{2}$/.test(e.data.d||"") ? e.data.d : today(); render(true); }
   if(e.data && e.data.go==="chat" && S.me){ S.view = "team"; S.teamTab = "chat"; S.chatOpen = e.data.ch || null; chatSync(); render(true); }
   if(e.data && e.data.go==="notice" && S.me){ showNotice(true); }
   if(e.data && e.data.go==="tickets" && S.me){ S.view="settings"; S.jobId=null; S.goTickets = true; render(true); }
